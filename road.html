@@ -18,10 +18,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 #stage{position:relative;flex:1 1 56vh;min-height:340px;overflow:hidden;background:#000}
 #map,#cut,#fx{position:absolute;inset:0;width:100%;height:100%;display:block}
+#map{cursor:grab;touch-action:none}
+#stage::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at center,#0000 55%,#0006)}
+#labels{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;text-align:center}
+.lbl.city b{display:block;font:400 15px Anton,sans-serif;letter-spacing:.03em;color:#fff;background:#0b1020e0;padding:2px 9px;border-radius:7px;border:2px solid #ffffff30;box-shadow:0 3px 10px #0006}
+.lbl.city.got b{background:var(--acc);border-color:#fff}
+.lbl.city small{display:block;font:800 10px Inter,sans-serif;color:#ffd166;text-shadow:0 1px 3px #000,0 0 2px #000}
+.lbl.goal b{font-size:19px;background:linear-gradient(#ffe08a,#ff8a3d);color:#0b1020}
+.lbl.vil{font:800 10px Inter,sans-serif;letter-spacing:.05em;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000}
+.cambtn{position:absolute;right:12px;bottom:64px;z-index:7;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff22;background:#090c16d0;font-size:18px}
 #cut{z-index:4;opacity:0;transition:opacity .25s;pointer-events:none}
 #cut.on{opacity:1}
 #fx{pointer-events:none;z-index:6}
-#bot{position:absolute;z-index:3;width:200px;height:200px;margin-left:-100px;pointer-events:none}
 .top{position:absolute;top:0;left:0;right:0;z-index:7;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px 12px;pointer-events:none}
 .pill{display:flex;align-items:center;gap:8px;font-weight:900;font-size:12px;background:#090c16d0;padding:7px 11px;border-radius:999px;border:1px solid #ffffff22;backdrop-filter:blur(6px);pointer-events:auto}
 .pill a{color:var(--ink);text-decoration:none}
@@ -96,7 +105,7 @@ input:disabled{opacity:.55}
 <body>
 <div id="stage">
   <canvas id="map" aria-label="Today's gaming world map with your route"></canvas>
-  <canvas id="bot" aria-hidden="true"></canvas>
+  <div id="labels" aria-hidden="true"></div>
   <canvas id="cut" aria-hidden="true"></canvas>
   <canvas id="fx" aria-hidden="true"></canvas>
   <div class="top">
@@ -105,16 +114,18 @@ input:disabled{opacity:.55}
   </div>
   <div class="world" id="world"></div>
   <div class="hud"><small>Road Trip</small><b id="km">0</b> <span style="color:var(--mute);font-weight:700">/ 1200 km</span></div>
+  <button class="cambtn" id="cambtn" aria-label="See the whole map">🗺️</button>
   <button class="snd" id="snd" aria-label="Sound on or off">🔊</button>
 </div>
 <main class="card" id="card"><p class="meta">Loading today's world…</p></main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
-const GOAL = 1200, TIME = 25, READ = 4, CUT_MS = 3000;
+const GOAL = 1200, TIME = 25, READ = 4, CUT_MS = 2200;
 const dk = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const DAY = Math.round(new Date(dk(new Date())+"T12:00:00")/864e5);
 function rng(seed){ return () => { seed = (seed*1664525 + 1013904223) % 4294967296; return seed/4294967296; }; }
@@ -173,154 +184,211 @@ const LAKES = [];
     if(roadDist(x,y) > rr+80 && CITIES.every(c=>Math.hypot(c.x-x,c.y-y) > rr+130) && LAKES.every(l=>Math.hypot(l[0]-x,l[1]-y) > l[2]+rr+80)) LAKES.push([x,y,rr]); } }
 const inWater = (x,y,pad=0) => (TH.id==="neon" && x > coastX(y)-pad) || LAKES.some(([lx,ly,lr]) => Math.hypot(x-lx,(y-ly)/.7) < lr+pad);
 
-// ---- paint the terrain once into an offscreen canvas ----
-const TS = 1.5, terrain = document.createElement("canvas"); terrain.width = WW*TS; terrain.height = WH*TS;
+// ---- ground texture, painted once (colours, grain, beaches, lake rims); everything else is real 3D ----
+const TS = 1.6, terrain = document.createElement("canvas"); terrain.width = WW*TS; terrain.height = WH*TS;
 function paintTerrain(){
   const g = terrain.getContext("2d"), r = rng(DAY*7919+3); g.scale(TS,TS);
   g.fillStyle = TH.ground[0]; g.fillRect(0,0,WW,WH);
   for(let i=0;i<46;i++){ const x=r()*WW, y=r()*WH, s=140+r()*240, c = TH.ground[1+(i%2)], gr = g.createRadialGradient(x,y,0,x,y,s); gr.addColorStop(0,c+"cc"); gr.addColorStop(1,c+"00"); g.fillStyle=gr; g.fillRect(x-s,y-s,s*2,s*2); }
-  for(let i=0;i<2600;i++){ g.fillStyle = i%2 ? "#ffffff10" : "#00000010"; g.fillRect(r()*WW, r()*WH, 2, 2); }
-  // water
-  if(TH.id==="neon"){
-    const coast = (dx) => { g.beginPath(); g.moveTo(WW,0); for(let y=0;y<=WH;y+=10) g.lineTo(coastX(y)+dx,y); g.lineTo(WW,WH); g.closePath(); };
-    coast(-26); g.fillStyle="#f3dca0"; g.fill(); coast(0); g.fillStyle=TH.water; g.fill(); coast(30); g.fillStyle="#1597bd"; g.fill();
-    g.strokeStyle="#ffffff70"; g.lineWidth=2.5; for(let k=0;k<3;k++){ g.beginPath(); for(let y=0;y<=WH;y+=10){ const x=coastX(y)+10+k*16+Math.sin(y/30+k)*3; y?g.lineTo(x,y):g.moveTo(x,y); } g.setLineDash([18,26]); g.stroke(); } g.setLineDash([]);
-  }
-  LAKES.forEach(([x,y,rr]) => { const ell = (s,c) => { g.fillStyle=c; g.beginPath(); g.ellipse(x,y,s,s*.7,0,0,7); g.fill(); };
-    ell(rr+10, TH.id==="desert" ? "#7fb96a" : "#ffffffaa"); ell(rr, TH.id==="frost" ? "#7fb3e6" : TH.water); ell(rr*.82, TH.id==="frost" ? TH.water : shade(TH.water,.15));
-    if(TH.id==="frost"){ g.strokeStyle="#ffffffaa"; g.lineWidth=1.5; for(let k=0;k<4;k++){ g.beginPath(); g.moveTo(x-rr*.5+r()*rr,y-rr*.3); g.lineTo(x-rr*.3+r()*rr*.6,y+rr*.3*r()); g.stroke(); } } });
-  // decorations: tidy clusters + a little district around every city, all kept off the road and out of water
-  const items = [], free = (x,y,md) => items.every(it => (it[1]-x)**2+(it[0]-y)**2 > md*md);
-  CITIES.forEach(c => { const leftSide = c.x > 600; // labels sit on the other side
-    for(let k=0,n=0;k<60 && n<7;k++){ const a = (leftSide ? 0 : Math.PI) + (r()-.5)*2.2, d = 48+r()*55, x = c.x+Math.cos(a)*d, y = c.y+Math.sin(a)*d*.8;
-      if(roadDist(x,y)>34 && !inWater(x,y,20) && free(x,y,30)){ items.push([y,x,TH.house,.9+r()*.35]); n++; } } });
-  for(let i=0,made=0;i<200 && made<30;i++){
-    const kind = TH.clusters[Math.floor(r()*TH.clusters.length)];
-    let cx = r()*WW, cy = 60+r()*(WH-120); if(kind==="mountain") cx = r()<.5 ? 40+r()*110 : WW-150+r()*110;
-    if(roadDist(cx,cy)<110 || inWater(cx,cy,30) || CITIES.some(c=>Math.hypot(c.x-cx,c.y-cy)<150) || VILLAGES.some(v=>Math.hypot(v.x-cx,v.y-cy)<90)) continue;
-    made++; const n = 4+Math.floor(r()*6), rad = 50+r()*50;
-    for(let k=0,p=0;k<40 && p<n;k++){ const a=r()*6.283, d=Math.sqrt(r())*rad, x=cx+Math.cos(a)*d, y=cy+Math.sin(a)*d*.7;
-      if(roadDist(x,y)>64 && !inWater(x,y,18) && free(x,y,kind==="mountain"?60:26)){ items.push([y,x,kind,(kind==="mountain"?1.3:.85)+r()*.35]); p++; } }
-  }
-  VILLAGES.forEach(v => { items.push([v.y-6,v.x-11,"hut",.75]); items.push([v.y+4,v.x+10,"hut",.65]); });
-  items.sort((a,b)=>a[0]-b[0]).forEach(([y,x,kind,s]) => deco(g,kind,x,y,s,r));
-  // road: shadow, curb, asphalt, centre dashes
-  const pathRoad = () => { g.beginPath(); ROUTE.forEach((p,k)=> k ? g.lineTo(p[0],p[1]) : g.moveTo(p[0],p[1])); };
-  g.lineCap = g.lineJoin = "round";
-  g.save(); g.translate(0,7); pathRoad(); g.strokeStyle = "#00000038"; g.lineWidth = 34; g.stroke(); g.restore();
-  pathRoad(); g.strokeStyle = TH.curb; g.lineWidth = 32; g.stroke();
-  pathRoad(); g.strokeStyle = TH.road; g.lineWidth = 25; g.stroke();
-  pathRoad(); g.strokeStyle = TH.line; g.lineWidth = 3; g.setLineDash([14,14]); g.stroke(); g.setLineDash([]);
-  // village names
-  g.textAlign = "center"; g.font = "800 10px Inter"; g.lineJoin = "round";
-  VILLAGES.forEach(v => { g.lineWidth = 4; g.strokeStyle = "#0b1020cc"; g.strokeText(v.name.toUpperCase(), v.x, v.y+22); g.fillStyle = "#fff"; g.fillText(v.name.toUpperCase(), v.x, v.y+22); });
+  for(let i=0;i<5000;i++){ g.fillStyle = i%2 ? "#ffffff12" : "#00000012"; g.fillRect(r()*WW, r()*WH, 2, 2); }
+  if(TH.id==="neon"){ const coast = dx => { g.beginPath(); g.moveTo(WW+60,0); for(let y=0;y<=WH;y+=10) g.lineTo(coastX(y)+dx,y); g.lineTo(WW+60,WH); g.closePath(); };
+    coast(-30); g.fillStyle="#f3dca0"; g.fill(); coast(14); g.fillStyle=TH.water; g.fill(); }
+  LAKES.forEach(([x,y,rr]) => { g.fillStyle = TH.id==="desert" ? "#7fb96a" : "#ffffff"; g.beginPath(); g.ellipse(x,y,rr+16,(rr+16)*.7,0,0,7); g.fill(); g.fillStyle = TH.water; g.beginPath(); g.ellipse(x,y,rr,rr*.7,0,0,7); g.fill(); });
+  // a soft worn verge along the road
+  g.lineCap = g.lineJoin = "round"; g.beginPath(); ROUTE.forEach((p,k)=> k ? g.lineTo(p[0],p[1]) : g.moveTo(p[0],p[1])); g.strokeStyle = shade(TH.ground[2], -.08); g.globalAlpha = .5; g.lineWidth = 46; g.stroke(); g.globalAlpha = 1;
 }
 function shade(h, k){ const n=hex(h); const f = v => clamp(Math.round(k<0 ? v*(1+k) : v+(255-v)*k),0,255); return `rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`; }
-function deco(g,kind,x,y,s,r){
-  g.save(); g.translate(x,y); g.scale(s,s);
-  g.fillStyle="#00000028"; g.beginPath(); g.ellipse(5,4,kind==="mountain"?38:17,kind==="mountain"?10:6,0,0,7); g.fill();
-  const P = (c,pts) => { g.fillStyle=c; g.beginPath(); pts.forEach((p,i)=> i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); g.fill(); };
-  if(kind==="pine"){ P("#2f6b4a",[[0,-46],[16,-14],[-16,-14]]); P("#3d8a5c",[[0,-46],[16,-14],[0,-14]]); P("#2f6b4a",[[0,-30],[20,4],[-20,4]]); P("#3d8a5c",[[0,-30],[20,4],[0,4]]); if(TH.id==="frost"){ P("#ffffff",[[0,-46],[7,-33],[-7,-33]]); P("#ffffffcc",[[0,-30],[8,-17],[-8,-17]]); } g.fillStyle="#6b4a2a"; g.fillRect(-3,4,6,5); }
-  else if(kind==="mountain"){ P("#8aa0bb",[[-40,6],[0,-62],[40,6]]); P("#a9bdd4",[[0,-62],[40,6],[4,6]]); P("#ffffff",[[0,-62],[14,-38],[3,-42],[-12,-35]]); }
-  else if(kind==="cactus"){ g.fillStyle="#3f8f4f"; g.fillRect(-5,-36,10,40); g.fillRect(-16,-24,6,14); g.fillRect(-16,-14,12,5); g.fillRect(10,-30,6,14); g.fillRect(4,-20,12,5); g.fillStyle="#57a866"; g.fillRect(-1,-36,4,40); }
-  else if(kind==="crate"){ g.fillStyle="#9a6a3a"; g.fillRect(-13,-22,26,26); g.strokeStyle="#6e4824"; g.lineWidth=3; g.strokeRect(-13,-22,26,26); g.beginPath(); g.moveTo(-13,-22); g.lineTo(13,4); g.stroke(); }
-  else if(kind==="rock"){ P(TH.id==="frost"?"#9fb2c8":"#a08d77",[[-16,4],[-10,-12],[4,-16],[16,-4],[12,4]]); P(TH.id==="frost"?"#c3d2e2":"#bba893",[[-10,-12],[4,-16],[2,-4]]); }
-  else if(kind==="palm"){ g.strokeStyle="#8a6a3e"; g.lineWidth=5; g.beginPath(); g.moveTo(0,4); g.quadraticCurveTo(6,-18,2,-40); g.stroke(); g.fillStyle="#2f9e5c"; for(let k=0;k<6;k++){ g.save(); g.translate(2,-40); g.rotate(k*1.05); g.beginPath(); g.ellipse(14,0,15,4,0,0,7); g.fill(); g.restore(); } }
-  else if(kind==="ruin"){ g.fillStyle="#c7a476"; g.fillRect(-18,-30,8,34); g.fillRect(10,-22,8,26); g.fillRect(-20,-34,40,7); }
-  else if(kind==="pool"){ g.fillStyle="#ffffff"; g.fillRect(-18,-12,36,20); g.fillStyle="#3fd0f0"; g.fillRect(-15,-9,30,14); g.fillStyle="#ffffff66"; g.fillRect(-12,-6,12,2); }
-  else if(kind==="car"){ g.fillStyle=["#ff4fa3","#ffd166","#7cf3ff"][Math.floor(r()*3)]; g.fillRect(-12,-8,24,12); g.fillStyle="#1d1d2b"; g.fillRect(-6,-12,12,6); }
-  else if(kind==="house"){ g.fillStyle="#efd2a0"; g.fillRect(-14,-20,28,24); g.fillStyle="#d9b47c"; g.fillRect(4,-20,10,24); g.fillStyle=r()<.5?"#3fa7b5":"#f6e7c8"; g.beginPath(); g.arc(-2,-20,10,Math.PI,0); g.fill(); g.fillStyle="#7a5530"; g.fillRect(-4,-8,6,12); }
-  else if(kind==="cabin"){ g.fillStyle="#8a5a3c"; g.fillRect(-14,-16,28,20); P("#ffffff",[[-18,-14],[0,-32],[18,-14]]); P("#dfe8f3",[[0,-32],[18,-14],[4,-14]]); g.fillStyle="#ffd36b"; g.fillRect(-8,-10,6,6); }
-  else if(kind==="tower"){ const h=46+Math.floor(r()*40); g.fillStyle="#3b2e6e"; g.fillRect(-14,-h,28,h+4); g.fillStyle="#2b2256"; g.fillRect(4,-h,10,h+4); g.fillStyle=["#ff4fa3","#7cf3ff","#ffd166"][Math.floor(r()*3)]; for(let yy=-h+6;yy<0;yy+=9) g.fillRect(-10,yy,12,3); g.fillStyle="#7cf3ff"; g.fillRect(-14,-h,28,3); }
-  else if(kind==="hut"){ g.fillStyle = TH.id==="frost" ? "#9a6a48" : TH.id==="neon" ? "#f2f2f2" : "#e9c995"; g.fillRect(-9,-12,18,14); P(TH.id==="frost"?"#ffffff":"#c8475a",[[-12,-11],[0,-22],[12,-11]]); }
-  g.restore();
+
+// ---- height: flat road and towns, rolling hills elsewhere, mountains at the frozen edges, dips under water ----
+const K = .1, HP = (r => [r()*6, r()*6, r()*6, r()*6])(rng(DAY*97+11));
+function heightAt(x, y){
+  const out = x<0 || x>WW || y<0 || y>WH, rd = out ? 999 : roadDist(x,y);
+  let m = ss((rd-40)/110); for(const c of CITIES) m = Math.min(m, ss((Math.hypot(c.x-x,c.y-y)-90)/120));
+  const n = Math.sin(x*.012+HP[0])*Math.sin(y*.009+HP[1]) + .6*Math.sin(x*.027+y*.019+HP[2]) + .3*Math.sin(x*.06-y*.05+HP[3]);
+  let h = Math.max(0, n) * ({frost:7, desert:3.5, neon:2.6})[TH.id] * m;
+  if(TH.id==="frost"){ const e = clamp(1 - Math.min(x, WW-x)/190, 0, 1.4); h += e*e*20*m; }
+  if(TH.id==="desert"){ const e = clamp(1 - Math.min(x, WW-x)/150, 0, 1.4); h += e*e*9*m; }
+  if(TH.id==="neon"){ const d = coastX(y) - x; if(d < 30) h = Math.min(h, -1.8*ss((30-d)/50)); }
+  for(const [lx,ly,lr] of LAKES){ const e = Math.hypot(x-lx,(y-ly)/.7) - lr; if(e < 25) h = Math.min(h, -1.5*ss((25-e)/40)); }
+  return h;
 }
 
-// ================= MAP RENDER LOOP =================
-const map = $("map"), mc = map.getContext("2d"), fxc = $("fx"), fx = fxc.getContext("2d");
-let W=0, H=0, DPR=1, cam = {x:500, y:WH-200, s:1}, kmNow = 0, reached = 0, vReached = 0, moving = false, lastKmShown = -1;
+// ================= 3D WORLD =================
+const map = $("map"), fxc = $("fx"), fx = fxc.getContext("2d");
+let W=0, H=0, DPR=1, kmNow = 0, reached = 0, vReached = 0, moving = false, lastKmShown = -1;
+const G3 = {ok:false}, B = {ok:false, veh:{}, mode:null, heading:Math.PI, acts:{}, cur:null, cut:false}, C = {on:false};
+const OFF = [0, 24, 20]; // follow camera offset from the robot
 function resize(){ DPR = Math.min(2, devicePixelRatio||1); const b = $("stage").getBoundingClientRect(); W=b.width; H=b.height;
-  for(const c of [map,fxc]){ c.width=W*DPR; c.height=H*DPR; }
-  if(C.R){ C.R.setSize(W,H,false); C.cam.aspect = W/H; C.cam.updateProjectionMatrix(); } }
-const toScreen = (x,y) => [(x-cam.x)*cam.s + W/2, (y-cam.y)*cam.s + H*.6];
-function pillText(text, x, y, right, big, got){
-  mc.font = `${big?18:15}px Anton`; const w = mc.measureText(text).width + 18, h = big ? 28 : 24, x0 = right ? x-w : x;
-  mc.fillStyle = got ? TH.accent : "#0b1020e6"; mc.beginPath(); mc.roundRect ? mc.roundRect(x0, y-h/2, w, h, 8) : mc.rect(x0, y-h/2, w, h); mc.fill();
-  mc.fillStyle = "#fff"; mc.textAlign = "left"; mc.textBaseline = "middle"; mc.fillText(text, x0+9, y+1);
+  fxc.width=W*DPR; fxc.height=H*DPR;
+  for(const [R,cam] of [[G3.R,G3.cam],[C.R,C.cam]]) if(R){ R.setSize(W,H,false); cam.aspect = W/H; cam.updateProjectionMatrix(); } }
+const W3 = (x, y, h=0) => new THREE.Vector3((x-WW/2)*K, h, (y-WH/2)*K);
+function initWorld(){
+  const T = THREE, R = G3.R = new T.WebGLRenderer({canvas:map, antialias:true});
+  R.setPixelRatio(Math.min(2, devicePixelRatio||1)); R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+  R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+  const s = G3.scene = new T.Scene(), sky = new T.Color({desert:0xf6d7a2, frost:0xdbe9f7, neon:0x8fd3ff}[TH.id]);
+  s.background = sky; s.fog = new T.Fog(sky, 40, 140);
+  s.add(new T.HemisphereLight(0xffffff, {desert:0xb08050, frost:0x8899bb, neon:0x447755}[TH.id], .5));
+  const sun = G3.sun = new T.DirectionalLight(0xfff2dd, .95); sun.castShadow = true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias = -.0006; s.add(sun); s.add(sun.target);
+  const cam = G3.cam = new T.PerspectiveCamera(45, 1, .5, 1500);
+  // terrain: one displaced plane that runs past the map edges, the painted texture on top
+  const SW = 180, SD = 320, g = new T.PlaneGeometry(SW, SD, 200, 356); g.rotateX(-Math.PI/2);
+  const P = g.attributes.position, U = g.attributes.uv;
+  for(let i=0;i<P.count;i++){ const X = P.getX(i), Z = P.getZ(i), mx = X/K+WW/2, my = Z/K+WH/2; P.setY(i, heightAt(mx,my)); U.setXY(i, mx/WW, 1-my/WH); }
+  g.computeVertexNormals();
+  const tex = new T.CanvasTexture(terrain); tex.encoding = T.sRGBEncoding; tex.anisotropy = R.capabilities.getMaxAnisotropy();
+  const ground = new T.Mesh(g, new T.MeshStandardMaterial({map:tex, roughness:1})); ground.receiveShadow = true; s.add(ground);
+  const water = new T.Mesh(new T.PlaneGeometry(SW+400, SD+400), new T.MeshStandardMaterial({color:hex(TH.water), roughness:.15, metalness:.2, transparent:true, opacity:.85}));
+  water.rotation.x = -Math.PI/2; water.position.y = -.35; s.add(water);
+  // road ribbon with its own crisp texture, plus the glowing trail of where you've been
+  const rc = document.createElement("canvas"); rc.width = 64; rc.height = 128; const q = rc.getContext("2d");
+  q.fillStyle = TH.road; q.fillRect(0,0,64,128); q.fillStyle = "#ffffff10"; for(let i=0;i<120;i++) q.fillRect(Math.random()*64, Math.random()*128, 2, 2);
+  q.fillStyle = TH.curb; q.fillRect(0,0,6,128); q.fillRect(58,0,6,128); q.fillStyle = TH.line; q.fillRect(30,0,4,60);
+  const rt = new T.CanvasTexture(rc); rt.wrapT = T.RepeatWrapping; rt.encoding = T.sRGBEncoding; rt.anisotropy = R.capabilities.getMaxAnisotropy();
+  const road = new T.Mesh(ribbon(T, 2.7, .04, 3), new T.MeshStandardMaterial({map:rt, roughness:.9, polygonOffset:true, polygonOffsetFactor:-2})); road.receiveShadow = true; s.add(road);
+  G3.trail = new T.Mesh(ribbon(T, .9, .07, 3), new T.MeshBasicMaterial({color:hex(TH.accent), transparent:true, opacity:.9, polygonOffset:true, polygonOffsetFactor:-4})); s.add(G3.trail);
+  buildProps(T, s);
+  // cities: a disc on the road and a flag; the goal gets a golden arch over the road
+  G3.cityMat = CITIES.map((c,i) => {
+    const p = W3(c.x, c.y), m = new T.MeshStandardMaterial({color:0xffffff, roughness:.6});
+    const disc = new T.Mesh(new T.CylinderGeometry(1.7,1.7,.14,28), m); disc.position.copy(p).setY(.08); disc.receiveShadow = true; s.add(disc);
+    const side = c.x > 600 ? 1 : -1, pole = new T.Mesh(new T.CylinderGeometry(.08,.08,4.4,6), new T.MeshStandardMaterial({color:0xdddddd})); pole.position.copy(p).add(new T.Vector3(side*2.9, 2.2, 0)); pole.castShadow = true; s.add(pole);
+    const flag = new T.Mesh(new T.BoxGeometry(1.5,.9,.06), m); flag.position.copy(pole.position).add(new T.Vector3(-side*.78, 1.7, 0)); flag.castShadow = true; s.add(flag);
+    if(i === CITIES.length-1){ const gold = new T.MeshStandardMaterial({color:0xffc93c, metalness:.6, roughness:.3, emissive:0x553300});
+      [-2.2,2.2].forEach(x => { const b = new T.Mesh(new T.BoxGeometry(.6,5,.6), gold); b.position.copy(p).add(new T.Vector3(x,2.5,0)); b.castShadow = true; s.add(b); });
+      const top = new T.Mesh(new T.BoxGeometry(5.6,.9,.7), gold); top.position.copy(p).setY(5.2); top.castShadow = true; s.add(top); }
+    return m; });
+  // beacon over the robot so you can find it when zoomed out
+  G3.beacon = new T.Mesh(new T.CylinderGeometry(.5,.5,60,12,1,true), new T.MeshBasicMaterial({color:hex(TH.accent), transparent:true, opacity:.22, depthWrite:false})); s.add(G3.beacon);
+  // labels are HTML so the text stays sharp at any zoom
+  G3.labels = [...CITIES.map((c,i) => ({el:label(`<b>${i===CITIES.length-1?"🏆 ":""}${esc(c.name.toUpperCase())}</b><small>${c.km} KM</small>`, "lbl city"+(i===CITIES.length-1?" goal":"")), p:W3(c.x,c.y,5.4), city:c})),
+               ...VILLAGES.map(v => ({el:label(esc(v.name.toUpperCase()), "lbl vil"), p:W3(v.x,v.y,heightAt(v.x,v.y)+2.2), vil:true}))];
+  // camera: drag to move, wheel or pinch to zoom; it follows the robot until you move it yourself
+  const ctl = G3.ctl = new T.MapControls(cam, map); ctl.enableRotate = false; ctl.screenSpacePanning = false; ctl.enableDamping = true; ctl.dampingFactor = .12;
+  ctl.minDistance = 7; ctl.maxDistance = 320; ctl.zoomSpeed = 1.1;
+  ctl.addEventListener("start", () => { G3.goal = null; if(G3.follow){ G3.follow = false; camBtn(); } });
+  ctl.addEventListener("change", () => { const t = ctl.target, cx = clamp(t.x,-55,55), cz = clamp(t.z,-125,125); if(cx!==t.x || cz!==t.z){ const d = new T.Vector3(cx-t.x,0,cz-t.z); t.add(d); cam.position.add(d); } });
+  const rp = robotPos(); cam.position.set(rp.x+OFF[0], rp.y+OFF[1], rp.z+OFF[2]); ctl.target.copy(rp); G3.last = rp.clone(); G3.follow = true;
+  initBot(T, s); initCut(T); G3.ok = true; resize();
 }
-function drawMap(t){
-  const [px,py] = at(kmNow), want = clamp(W/560, .55, 1.4) * (moving ? .92 : 1);
-  cam.s += (want-cam.s)*.06; cam.x += (clamp(px, W/2/cam.s, WW-W/2/cam.s) - cam.x)*.1; cam.y += (clamp(py, H*.6/cam.s, WH-H*.4/cam.s)-cam.y)*.1; // never show past the map edge
-  mc.setTransform(DPR,0,0,DPR,0,0); mc.fillStyle = TH.ground[2]; mc.fillRect(0,0,W,H);
-  mc.save(); mc.translate(W/2, H*.6); mc.scale(cam.s, cam.s); mc.translate(-cam.x, -cam.y);
-  mc.drawImage(terrain, 0, 0, WW, WH);
-  mc.lineCap = mc.lineJoin = "round"; mc.beginPath(); for(let k=0;k<=Math.floor(kmNow);k++){ const p=ROUTE[k]; k ? mc.lineTo(p[0],p[1]) : mc.moveTo(p[0],p[1]); } mc.lineTo(px,py);
-  mc.strokeStyle = TH.accent; mc.globalAlpha=.35; mc.lineWidth = 22; mc.stroke(); mc.globalAlpha=1; mc.lineWidth = 8; mc.strokeStyle = "#fff"; mc.stroke(); mc.lineWidth=5; mc.strokeStyle=TH.accent; mc.stroke();
-  CITIES.forEach((c,i) => {
-    const got = c.km <= kmNow+.5, goal = i===CITIES.length-1, pulse = got ? 0 : Math.sin(t*3+i)*2, rr = (goal?22:16)+pulse;
-    mc.fillStyle="#00000040"; mc.beginPath(); mc.ellipse(c.x+3,c.y+6,rr+6,rr*.45,0,0,7); mc.fill();
-    mc.fillStyle = got ? TH.accent : "#ffffff"; mc.beginPath(); mc.arc(c.x,c.y,rr,0,7); mc.fill();
-    mc.lineWidth = 5; mc.strokeStyle = got ? "#fff" : "#1c2238"; mc.stroke();
-    mc.fillStyle = got ? "#fff" : "#1c2238"; mc.font = `${goal?22:15}px Anton`; mc.textAlign="center"; mc.textBaseline="middle"; mc.fillText(goal ? "🏆" : i===0 ? "★" : String(i), c.x, c.y+1);
-    const right = c.x > 600, tx = c.x + (right ? -rr-8 : rr+8);
-    pillText(c.name.toUpperCase(), tx, c.y-6, right, goal, got);
-    mc.font = "800 11px Inter"; mc.textAlign = right ? "right" : "left"; mc.lineWidth = 4; mc.strokeStyle = "#0b1020"; const kx = tx + (right ? -9 : 9);
-    mc.strokeText(c.km+" KM", kx, c.y+16); mc.fillStyle = "#ffd166"; mc.fillText(c.km+" KM", kx, c.y+16);
+function label(html, cls){ const el = document.createElement("div"); el.className = cls; el.innerHTML = html; $("labels").appendChild(el); return el; }
+function ribbon(T, width, y, vScale){
+  const n = ROUTE.length, pos = new Float32Array(n*6), uv = new Float32Array(n*4), idx = []; let L = 0;
+  for(let k=0;k<n;k++){ const p = ROUTE[k], a = ROUTE[Math.max(0,k-1)], b = ROUTE[Math.min(n-1,k+1)]; let dx = b[0]-a[0], dy = b[1]-a[1]; const l = Math.hypot(dx,dy)||1; dx/=l; dy/=l;
+    if(k) L += Math.hypot(p[0]-ROUTE[k-1][0], p[1]-ROUTE[k-1][1])*K;
+    const hw = width/2/K; [-1,1].forEach((sd,j) => { const x = p[0]-dy*hw*sd, z = p[1]+dx*hw*sd; pos.set([(x-WW/2)*K, y, (z-WH/2)*K], (k*2+j)*3); uv.set([j, L/vScale], (k*2+j)*2); });
+    if(k<n-1){ const i = k*2; idx.push(i,i+1,i+2, i+1,i+3,i+2); } }
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos,3)); g.setAttribute("uv", new T.BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+// ---- props: low-poly trees, rocks, houses... placed in tidy clusters, drawn as instanced meshes ----
+function buildProps(T, s){
+  const r = rng(DAY*7919+5), items = [], free = (x,y,md) => items.every(it => (it.x-x)**2+(it.y-y)**2 > md*md);
+  CITIES.forEach(c => { const leftSide = c.x > 600;
+    for(let k=0,n=0;k<80 && n<9;k++){ const a = (leftSide ? 0 : Math.PI) + (r()-.5)*2.4, d = 45+r()*70, x = c.x+Math.cos(a)*d, y = c.y+Math.sin(a)*d*.85;
+      if(roadDist(x,y)>36 && !inWater(x,y,24) && free(x,y,30)){ items.push({kind:TH.house, x, y, s:.9+r()*.35, sy: TH.house==="tower" ? 3+r()*4 : 1}); n++; } } });
+  for(let i=0,made=0;i<260 && made<38;i++){
+    const kind = TH.clusters[Math.floor(r()*TH.clusters.length)];
+    let cx = r()*WW, cy = 40+r()*(WH-80); if(kind==="mountain") cx = r()<.5 ? 30+r()*120 : WW-150+r()*120;
+    if(roadDist(cx,cy)<100 || inWater(cx,cy,30) || CITIES.some(c=>Math.hypot(c.x-cx,c.y-cy)<150) || VILLAGES.some(v=>Math.hypot(v.x-cx,v.y-cy)<80)) continue;
+    made++; const n = 5+Math.floor(r()*8), rad = 50+r()*60;
+    for(let k=0,p=0;k<50 && p<n;k++){ const a=r()*6.283, d=Math.sqrt(r())*rad, x=cx+Math.cos(a)*d, y=cy+Math.sin(a)*d*.75;
+      if(roadDist(x,y)>50 && !inWater(x,y,18) && free(x,y,kind==="mountain"?70:20)){ items.push({kind, x, y, s:(kind==="mountain"?1.1:.8)+r()*.45, sy:1}); p++; } }
+  }
+  VILLAGES.forEach(v => [[-12,-6],[10,4],[0,14]].forEach(([dx,dy],j) => { if(!inWater(v.x+dx,v.y+dy,10)) items.push({kind:"hut", x:v.x+dx, y:v.y+dy, s:.8-j*.08, sy:1}); }));
+  const PAL = ["#ff4fa3","#7cf3ff","#ffd166","#a78bfa","#22c55e"];
+  const geo = {cone:(r,h,n=7)=>new T.ConeGeometry(r,h,n), cyl:(a,b,h,n=7)=>new T.CylinderGeometry(a,b,h,n), box:(x,y,z)=>new T.BoxGeometry(x,y,z), sph:r=>new T.SphereGeometry(r,8,6), dome:r=>new T.SphereGeometry(r,10,6,0,Math.PI*2,0,Math.PI/2), rock:r=>new T.DodecahedronGeometry(r,0)};
+  const part = (g, color, x, y, z, o={}) => { if(o.ry) g.rotateY(o.ry); if(o.sy) g.scale(1,o.sy,1); if(o.rz) g.rotateZ(o.rz); g.translate(x,y,z); return {g, color, glow:o.glow, tint:o.tint}; };
+  const frost = TH.id==="frost", KIND = {
+    pine:()=>[part(geo.cyl(.15,.2,.8),"#6b4a2a",0,.4,0), part(geo.cone(1.1,2),"#2f6b4a",0,1.6,0), part(geo.cone(.85,1.6),"#3d8a5c",0,2.6,0), ...(frost?[part(geo.cone(.48,.75),"#ffffff",0,3.1,0)]:[])],
+    mountain:()=>[part(geo.cone(5,7,6),"#8aa0bb",0,3.5,0), part(geo.cone(2.1,2.9,6),"#ffffff",0,5.55,0)],
+    cactus:()=>[part(geo.cyl(.3,.32,2.6),"#3f8f4f",0,1.3,0), part(geo.cyl(.2,.2,1),"#3f8f4f",.6,1.7,0), part(geo.box(.5,.22,.22),"#3f8f4f",.35,1.25,0), part(geo.cyl(.2,.2,.8),"#3f8f4f",-.55,2,0), part(geo.box(.45,.22,.22),"#3f8f4f",-.3,1.65,0)],
+    rock:()=>[part(geo.rock(.75), frost?"#9fb2c8":"#a08d77",0,.3,0,{sy:.7})],
+    crate:()=>[part(geo.box(1.1,1.1,1.1),"#9a6a3a",0,.55,0)],
+    ruin:()=>[part(geo.box(.7,3,.7),"#c7a476",-1,1.5,0), part(geo.box(.7,2,.7),"#c7a476",1,1,0), part(geo.box(2.4,.5,.8),"#b8956a",.3,.25,1.2,{ry:.4})],
+    palm:()=>[part(geo.cyl(.13,.2,3.2),"#8a6a3e",0,1.6,0), part(geo.cone(1.8,.7,8),"#1f7a45",0,3.35,0), part(geo.sph(.26),"#6b4a2a",0,3.0,0)],
+    pool:()=>[part(geo.box(2.4,.25,1.6),"#ffffff",0,.12,0), part(geo.box(2.1,.27,1.3),"#3fd0f0",0,.13,0,{glow:1})],
+    car:()=>[part(geo.box(1.6,.5,.9),"#ffffff",0,.4,0,{tint:1}), part(geo.box(.9,.4,.8),"#1d1d2b",-.1,.85,0)],
+    house:()=>[part(geo.box(2,1.8,2),"#efd2a0",0,.9,0), part(geo.dome(.85),"#ffffff",0,1.8,0,{tint:1}), part(geo.box(.5,.9,.1),"#7a5530",0,.45,1.01)],
+    cabin:()=>[part(geo.box(1.8,1.3,1.6),"#8a5a3c",0,.65,0), part(geo.cone(1.55,1.2,4),"#ffffff",0,1.9,0,{ry:Math.PI/4}), part(geo.box(.4,.4,.1),"#ffd36b",0,.75,.81,{glow:1})],
+    tower:()=>[part(geo.box(1.8,1,1.8),"#221845",0,.5,0), ...[.25,.5,.75].map(y=>part(geo.box(1.84,.05,1.84),"#ffffff",0,y,0,{glow:1,tint:1})), part(geo.box(1.86,.02,1.86),"#7cf3ff",0,.99,0,{glow:1})],
+    hut:()=>[part(geo.box(1,.8,1), frost?"#9a6a48":TH.id==="neon"?"#f2f2f2":"#e9c995",0,.4,0), part(geo.cone(.9,.8,4), frost?"#ffffff":"#c8475a",0,1.2,0,{ry:Math.PI/4})]
+  };
+  const byKind = {}; items.forEach(it => (byKind[it.kind] = byKind[it.kind] || []).push(it));
+  const m4 = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0,1,0), col = new T.Color();
+  Object.entries(byKind).forEach(([kind, list]) => {
+    const tints = list.map(() => PAL[Math.floor(r()*PAL.length)]);
+    const mats = list.map(it => { q.setFromAxisAngle(up, r()*6.283); return new T.Matrix4().compose(W3(it.x, it.y, heightAt(it.x,it.y)-.05), q.clone(), new T.Vector3(it.s, it.s*it.sy, it.s)); });
+    KIND[kind]().forEach(pt => {
+      const mat = pt.glow ? new T.MeshBasicMaterial({color:pt.color}) : new T.MeshStandardMaterial({color:pt.color, flatShading:true, roughness:.85});
+      const im = new T.InstancedMesh(pt.g, mat, list.length); im.castShadow = !pt.glow; im.receiveShadow = true;
+      mats.forEach((mm,i) => { im.setMatrixAt(i, mm); if(pt.tint) im.setColorAt(i, col.set(tints[i])); });
+      s.add(im); });
   });
-  mc.restore();
-  const vg = mc.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75); vg.addColorStop(0,"#0000"); vg.addColorStop(1,"#0007"); mc.fillStyle=vg; mc.fillRect(0,0,W,H);
-  const [sx,sy] = toScreen(px,py); $("bot").style.left = sx+"px"; $("bot").style.top = sy+"px";
+}
+const robotPos = () => { const [x,y] = at(kmNow); return W3(x, y, 0); };
+function camBtn(){ $("cambtn").textContent = G3.follow ? "🗺️" : "🤖"; $("cambtn").setAttribute("aria-label", G3.follow ? "See the whole map" : "Back to the robot"); }
+function goHome(){ G3.follow = true; G3.goal = {home:true}; camBtn(); }
+function goOverview(){ G3.follow = false; G3.goal = {pos:new THREE.Vector3(0, 250, 120), tgt:new THREE.Vector3(0, 0, -4)}; camBtn(); }
+function scr(v){ const p = v.clone().project(G3.cam); return [(p.x+1)/2*W, (1-p.y)/2*H, p.z]; }
+function render3D(dt, t){
+  const cam = G3.cam, ctl = G3.ctl, rp = robotPos();
+  if(!B.cut && B.rig){ B.rig.position.copy(rp); B.rig.rotation.y += (((B.heading - B.rig.rotation.y + Math.PI*3) % (Math.PI*2)) - Math.PI) * .15;
+    B.rig.position.y = B.mode==="truck" || B.mode==="kart" ? Math.abs(Math.sin(t*14))*.05 : 0; }
+  botTick(dt, t);
+  if(G3.goal){ const gp = G3.goal.home ? rp.clone().add(new THREE.Vector3(...OFF)) : G3.goal.pos, gt = G3.goal.home ? rp : G3.goal.tgt;
+    cam.position.lerp(gp, .09); ctl.target.lerp(gt, .09); if(cam.position.distanceTo(gp) < .05) G3.goal = null; }
+  else if(G3.follow){ const d = rp.clone().sub(G3.last); cam.position.add(d); ctl.target.add(d); }
+  G3.last.copy(rp); ctl.update();
+  const dist = cam.position.distanceTo(ctl.target), sun = G3.sun, sh = clamp(dist*.9, 18, 70);
+  G3.scene.fog.near = dist*1.3; G3.scene.fog.far = dist*3.6;
+  sun.position.copy(ctl.target).add(new THREE.Vector3(-18, 32, 12)); sun.target.position.copy(ctl.target);
+  if(sun.shadow.camera.right !== sh){ Object.assign(sun.shadow.camera, {left:-sh, right:sh, top:sh, bottom:-sh, far:120}); sun.shadow.camera.updateProjectionMatrix(); }
+  G3.beacon.position.set(rp.x, 30, rp.z); G3.beacon.material.opacity = clamp((dist-30)/80, 0, .28);
+  G3.trail.geometry.setDrawRange(0, Math.floor(kmNow)*6);
+  CITIES.forEach((c,i) => { const got = c.km <= kmNow+.5; if(G3.cityMat[i].userData.got !== got){ G3.cityMat[i].userData.got = got; G3.cityMat[i].color.set(got ? TH.accent : "#ffffff"); } });
+  G3.labels.forEach(L => { const [x,y,z] = scr(L.p), hide = z>1 || x<-120 || x>W+120 || y<-40 || y>H+40 || (L.vil && dist>95);
+    L.el.style.display = hide ? "none" : ""; if(!hide) L.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+    if(L.city) L.el.classList.toggle("got", L.city.km <= kmNow+.5); });
+  G3.R.render(G3.scene, cam);
   const next = CITIES.find(c=>c.km>kmNow+.5) || CITIES[CITIES.length-1];
-  $("sign").innerHTML = `${next.name}<b>${Math.max(0,Math.round(next.km-kmNow))} km</b>`;
+  $("sign").innerHTML = `${esc(next.name)}<b>${Math.max(0,Math.round(next.km-kmNow))} km</b>`;
   const shown = Math.round(kmNow); if(shown !== lastKmShown){ $("km").textContent = shown; lastKmShown = shown; }
 }
 
-// ================= 3D ROBOT ON THE MARKER =================
-const B = {ok:false, veh:{}, mode:null, heading:Math.PI, acts:{}, cur:null, cut:false};
-function initBot(){
-  const T = window.THREE; if(!T || !T.GLTFLoader) return;
-  const cv = $("bot"), R = new T.WebGLRenderer({canvas:cv, alpha:true, antialias:true}); R.setPixelRatio(Math.min(2,devicePixelRatio||1)); R.setSize(200,200,false);
-  R.outputEncoding = T.sRGBEncoding;
-  const scene = B.scene = new T.Scene(), cam3 = new T.PerspectiveCamera(30, 1, .1, 100); cam3.position.set(0, 6.2, 7.2); cam3.lookAt(0, .9, 0); cam3.updateMatrixWorld();
-  const foot = new T.Vector3(0,0,0).project(cam3); cv.style.marginTop = -((1-foot.y)/2*200) + "px"; // robot's feet land on the route point
-  scene.add(new T.HemisphereLight(0xffffff, 0x445566, 1.05)); const sun = new T.DirectionalLight(0xffffff, .9); sun.position.set(3,6,4); scene.add(sun);
-  const shadow = new T.Mesh(new T.CircleGeometry(1,24), new T.MeshBasicMaterial({color:0x000000, transparent:true, opacity:.28})); shadow.rotation.x = -Math.PI/2; scene.add(shadow);
-  const rig = new T.Group(); scene.add(rig); B.rig = rig;
-  const ld = new T.GLTFLoader(), fit = (obj, size, axis) => { const b = new T.Box3().setFromObject(obj), s = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), k = size / (axis==="y" ? s.y : Math.max(s.x, s.z));
-    const p = new T.Group(); p.scale.setScalar(k); p.position.set(-c.x*k, -b.min.y*k, -c.z*k); p.add(obj); p.userData.h = s.y*k; return p; };
+// ================= 3D ROBOT =================
+function initBot(T, scene){
+  B.scene = scene; const rig = B.rig = new T.Group(); scene.add(rig);
+  const shadows = o => o.traverse(m => { if(m.isMesh){ m.castShadow = true; } });
+  const ld = new T.GLTFLoader(), fit = (obj, size, axis) => { const b = new T.Box3().setFromObject(obj), sz = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), k = size / (axis==="y" ? sz.y : Math.max(sz.x, sz.z));
+    const p = new T.Group(); p.scale.setScalar(k); p.position.set(-c.x*k, -b.min.y*k, -c.z*k); p.add(obj); p.userData.h = sz.y*k; return p; };
   ld.load("models/robot.glb", g => {
-    const p = fit(g.scene, 1.5, "y"); B.robot = p; rig.add(p); B.mx = new T.AnimationMixer(g.scene);
-    g.animations.forEach(a => B.acts[a.name.replace("Robot_","")] = B.mx.clipAction(a)); B.ok = true; pose("Wave");
+    const p = fit(g.scene, 1.5, "y"); shadows(p); B.robot = p; rig.add(p); B.mx = new T.AnimationMixer(g.scene);
+    g.animations.forEach(a => B.acts[a.name.replace("Robot_","")] = B.mx.clipAction(a));
+    if(B.acts.Death){ B.acts.Death.setLoop(T.LoopOnce); B.acts.Death.clampWhenFinished = true; }
+    B.ok = true; pose("Wave");
   });
   // vehicles: size relative to the robot, seat height as a share of the vehicle's height
   const VEH = {skate:["skate",1.3,1], cart:["cart",1.6,.42], kart:["kart",1.8,.3], truck:["truck",2.6,1], dragon:["dragon",3.4,.5], ufo:["ufo",3,.85]};
   Object.entries(VEH).forEach(([k,[file,size,seat]]) => ld.load(`models/${file}.glb`, g => {
     const drv = g.scene.getObjectByName("character"); if(drv) drv.parent.remove(drv); // the kart ships with its own driver
-    const p = fit(g.scene, size, "xz"); p.visible = false; p.userData.seat = seat * p.userData.h; rig.add(p); B.veh[k] = p;
+    const p = fit(g.scene, size, "xz"); shadows(p); p.visible = false; p.userData.seat = seat * p.userData.h; rig.add(p); B.veh[k] = p;
     p.userData.wheels = []; g.scene.traverse(o => { if(/^wheel/i.test(o.name)) p.userData.wheels.push(o); });
     if(g.animations.length){ p.userData.mx = new T.AnimationMixer(g.scene); p.userData.mx.clipAction(g.animations.find(a=>/fly/i.test(a.name))||g.animations[0]).play(); }
   }));
-  initCut(T);
-  const clock = new T.Clock();
-  (function loop(){ const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime;
-    if(B.ok){
-      const v = B.mode && B.mode!=="walk" ? B.veh[B.mode] : null;
-      Object.values(B.veh).forEach(o => o.visible = o===v);
-      const fly = B.mode==="dragon"||B.mode==="ufo" ? .6+Math.sin(t*3)*.15 : 0;
-      B.robot.position.y = (v ? v.userData.seat : 0) + fly; if(v){ v.position.y = fly; v.userData.wheels.forEach(w=>w.rotation.x += dt*18); v.userData.mx && v.userData.mx.update(dt); }
-      shadow.scale.setScalar(v ? Math.max(1, v.userData.h*.9) : .7); shadow.material.opacity = .28 - fly*.2;
-      if(!B.cut){ rig.rotation.y += (((B.heading - rig.rotation.y + Math.PI*3) % (Math.PI*2)) - Math.PI) * .15;
-        rig.position.y = B.mode==="truck" || B.mode==="kart" ? Math.abs(Math.sin(t*14))*.05 : 0; }
-      B.mx.update(dt * (B.mode==="walk" ? 1.6 : 1));
-    }
-    R.render(scene, cam3); requestAnimationFrame(loop); })();
+}
+function botTick(dt, t){
+  if(!B.ok) return;
+  const v = B.mode && B.mode!=="walk" ? B.veh[B.mode] : null;
+  Object.values(B.veh).forEach(o => o.visible = o===v);
+  const fly = B.mode==="dragon"||B.mode==="ufo" ? .6+Math.sin(t*3)*.15 : 0;
+  B.robot.position.y = (v ? v.userData.seat : 0) + fly; if(v){ v.position.y = fly; v.userData.wheels.forEach(w=>w.rotation.x += dt*18); v.userData.mx && v.userData.mx.update(dt); }
+  B.mx.update(dt * (B.mode==="walk" ? 1.6 : 1));
 }
 function pose(name){ const a = B.acts[name] || B.acts.Idle; if(!a || a===B.cur) return; a.reset().fadeIn(.2).play(); if(B.cur) B.cur.fadeOut(.2); B.cur = a; }
 function ride(mode){ B.mode = mode; pose(mode==="walk" ? "Walking" : mode==="skate"||mode==="truck" ? "Idle" : mode ? "Sitting" : "Idle"); }
 
-// ================= 3D DRIVE-THROUGH (every city) =================
-// A themed street the robot races down in its current vehicle while the camera swings around it.
-const C = {on:false};
+// ================= CITY STUNT (3D, every city) =================
+// A themed street: the robot hits a ramp, backflips in slow motion over the street and lands under the welcome arch.
 function initCut(T){
   const cv = $("cut"); C.R = new T.WebGLRenderer({canvas:cv, antialias:true, preserveDrawingBuffer:true}); C.R.setPixelRatio(Math.min(1.5, devicePixelRatio||1)); C.R.outputEncoding = T.sRGBEncoding;
   const s = C.scene = new T.Scene(), night = TH.id==="neon", sky = new T.Color(night ? 0x1d1045 : TH.id==="frost" ? 0xcfe3f5 : 0xf3cf94);
@@ -348,26 +416,30 @@ function initCut(T){
     else if(TH.id==="desert"){ add(new T.CylinderGeometry(.3,.35,2.4,7), M(0x3f8f4f), x, 1.2, z); add(new T.CylinderGeometry(.2,.2,1,6), M(0x3f8f4f), x+side*.45, 1.5, z); }
     else { add(new T.CylinderGeometry(.06,.08,4,6), M(0x222233), x, 2, z); add(new T.SphereGeometry(.28,10,8), M(0xfff1b8,true), x, 4.1, z); }
   }
-  // welcome arch
-  const arch = M(hex(TH.accent), true); [-5,5].forEach(x => add(new T.BoxGeometry(.8,8,.8), arch, x, 4, -40)); add(new T.BoxGeometry(11,1.4,.9), arch, 0, 8.2, -40);
-  C.shadow = flat(add(new T.CircleGeometry(1.2,24), new T.MeshBasicMaterial({color:0, transparent:true, opacity:.3}), 0,.03,0));
-  resize();
+  const acc = M(hex(TH.accent), true);
+  [-5,5].forEach(x => add(new T.BoxGeometry(.8,8,.8), acc, x, 4, -36)); add(new T.BoxGeometry(11,1.4,.9), acc, 0, 8.2, -36); // welcome arch
+  const ramp = add(new T.BoxGeometry(4.4,.4,6.4), M(0xffd166), 0, .95, 0); ramp.rotation.x = .3; // ramp: low edge at z=+3, high edge at z=-3
+  [-1.2,0,1.2].forEach(x => { const st = add(new T.BoxGeometry(.5,.05,6.3), acc, x, 1.16, 0); st.rotation.x = .3; });
 }
-const KEYS = [[0,[0,2.6,8]],[.33,[6.5,2.4,2]],[.66,[3.6,1.4,-7.5]],[1,[-3,8,-3]]];
-function camKey(f){ let i=0; while(i<KEYS.length-2 && f>KEYS[i+1][0]) i++; const [fa,a]=KEYS[i], [fb,b]=KEYS[i+1], u = ss((f-fa)/(fb-fa)); return a.map((v,k)=>v+(b[k]-v)*u); }
+const CUT_KEYS = [[0,[0,2.4,7]],[.3,[5.5,1.3,3]],[.52,[7,3.2,-1]],[.75,[2.2,1.1,-7]],[1,[-2.5,6,6]]];
+function camKey(f){ let i=0; while(i<CUT_KEYS.length-2 && f>CUT_KEYS[i+1][0]) i++; const [fa,a]=CUT_KEYS[i], [fb,b]=CUT_KEYS[i+1], u = ss((f-fa)/(fb-fa)); return a.map((v,k)=>v+(b[k]-v)*u); }
 function cutStart(){
   if(!C.R || !B.ok || reduce) return false;
-  C.on = true; B.cut = true; C.t0 = performance.now(); C.rot = B.rig.rotation.y;
-  C.scene.add(B.rig); B.rig.rotation.y = Math.PI; B.rig.position.set(0,0,25); $("cut").classList.add("on");
+  C.on = true; C.landed = false; B.cut = true; C.t0 = performance.now(); C.rot = B.rig.rotation.y;
+  C.scene.add(B.rig); B.rig.rotation.set(0, Math.PI, 0); $("cut").classList.add("on");
   requestAnimationFrame(cutLoop); return true;
 }
 function cutLoop(now){
-  const f = Math.min(1, (now-C.t0)/CUT_MS), z = 25 - 150*f, o = camKey(f);
-  B.rig.position.set(0, B.mode==="truck"||B.mode==="kart" ? Math.abs(Math.sin(now/70))*.06 : 0, z); C.shadow.position.z = z;
-  C.cam.position.set(o[0], o[1], z+o[2]); C.cam.lookAt(0, 1.2, z-1.5);
+  const f = Math.min(1, (now-C.t0)/CUT_MS); let z, y = 0, pitch = 0;
+  if(f < .3){ z = 22 - 25*(f/.3); if(z < 3){ y = (3-z)/6*1.9; pitch = .3; } }                         // floor it up the ramp
+  else if(f < .75){ const u = (f-.3)/.45; z = -3 - 16*u; y = 1.9*(1-u) + 11*u*(1-u); pitch = .3*(1-u) + Math.PI*2*ss(u); } // slow-mo backflip
+  else { const v = (f-.75)/.25; z = -19 - 32*v; y = Math.abs(Math.sin(v*9))*.5*(1-v); }                 // land and blast through the arch
+  if(f >= .75 && !C.landed){ C.landed = true; SFX.boom(); shake(); burst(W/2, H*.75, 90, {a0:-Math.PI/2-.8, spread:1.6, v:13, g:.3}); }
+  B.rig.position.set(0, y, z); B.rig.rotation.x = pitch;
+  const o = camKey(f); C.cam.position.set(o[0], o[1] + y*.6, z+o[2]); C.cam.lookAt(0, 1 + y, z-1);
   C.R.render(C.scene, C.cam);
   if(f > .9) $("cut").classList.remove("on");
-  if(f < 1) requestAnimationFrame(cutLoop); else { C.on = false; B.cut = false; B.scene.add(B.rig); B.rig.position.set(0,0,0); B.rig.rotation.y = C.rot; }
+  if(f < 1) requestAnimationFrame(cutLoop); else { C.on = false; B.cut = false; B.scene.add(B.rig); B.rig.rotation.set(0, C.rot, 0); }
 }
 
 // ================= SOUND (original synth) =================
@@ -395,7 +467,8 @@ const SFX = {
   blip(k){ tone(480+k*.5,.03,"square",.016); },
   ok(){ tone(660,.12,"triangle",.1); tone(990,.2,"triangle",.1,.08); },
   bad(){ tone(220,.25,"sawtooth",.08,0,140); },
-  tick(){ tone(1200,.04,"square",.03); }
+  tick(){ tone(1200,.04,"square",.03); },
+  powerdown(){ tone(520,.8,"sawtooth",.08,0,45); tone(260,.8,"square",.035,.05,30); }
 };
 const MEMES = ["CHAT, IS THIS REAL?","WE ARE SO BACK","+1000 AURA","LET HIM COOK","NO WAY THAT WORKED","SPEEDRUN TECH","MAIN CHARACTER MOMENT","GG EZ","TOUCH GRASS? NEVER","CRITICAL HIT!","THAT'S A W","ACE! 1V5","INSANE CLUTCH","OK THIS IS FIRE","SIDE QUEST COMPLETE"];
 const RIDE_MEMES = {walk:"WALKING SIMULATOR 2026", skate:"KICKFLIP INTO TOWN", cart:"SHOPPING CART DRIFT KING", kart:"BLUE SHELL INCOMING", truck:"MONSTER TRUCK SUNDAY", dragon:"BRO REALLY TOOK THE DRAGON", ufo:"ALIEN TECH UNLOCKED"};
@@ -454,7 +527,7 @@ const EFFECTS = [
      c.save(); c.translate(W/2,H*.3); c.rotate(-.05); c.globalAlpha=sl*.9; c.fillStyle="#7c3aed"; c.fillRect(-W*sl/2-20,-48,W*sl+40,96); c.fillStyle="#a78bfa"; c.fillRect(-W*sl/2-20,-48,W*sl+40,8); c.restore();
      title(c,W,H,f,"LEVEL UP",city.name,{color:"#d9c8ff",sub:"#fff"}); }},
   {name:"glitch", dur:CUT_MS, start(){ SFX.glitch(); },
-   draw(c,f,W,H,city){ const g = f<.2 || (f>.5&&f<.56), src = C.on ? $("cut") : map, k = src.width / W;
+   draw(c,f,W,H,city){ const g = f<.2 || (f>.5&&f<.56), src = $("cut"), k = src.width / W;
      if(g){ for(let i=0;i<7;i++){ const y=Math.random()*H, h=6+Math.random()*30; c.drawImage(src, 0, y*k, W*k, h*k, (Math.random()-.5)*40, y, W, h); } }
      c.fillStyle="rgba(0,0,0,.16)"; for(let y=0;y<H;y+=4) c.fillRect(0,y,W,1.5);
      title(c,W,H,f,"// ENTERING ZONE",city.name,{rgb: g?10:3, color:"#7cf3ff", sub:"#ff4fa3"}); }},
@@ -468,6 +541,7 @@ let lastFx = -1;
 function shake(){ $("stage").classList.remove("shake"); void $("stage").offsetWidth; $("stage").classList.add("shake"); try{ navigator.vibrate && navigator.vibrate([30,40,60]); }catch(e){} }
 function celebrate(city, goal){
   if(reduce){ SFX.fanfare(); return; }
+  document.querySelectorAll(".toast").forEach(t => t.remove()); // the city owns the screen
   cutStart();
   let i; do{ i = Math.floor(Math.random()*EFFECTS.length); } while(i===lastFx); lastFx = i;
   const e = goal ? EFFECTS[1] : EFFECTS[i]; e.reset && e.reset(); e.start(W,H);
@@ -479,7 +553,7 @@ function villagePass(v){
   const el = document.createElement("div"); el.className = "toast";
   el.innerHTML = `<small>🏘️ ${v.name.toUpperCase()}</small><b>${pick(STINGERS)}</b>`; $("stage").appendChild(el); setTimeout(() => el.remove(), 2000);
   SFX.pop(); if(Math.random()<.3) SFX.airhorn(); else SFX.chime(3);
-  const [sx,sy] = toScreen(...at(kmNow)); burst(sx, sy-40, 26, {v:5, g:.15, size:5});
+  const [sx,sy] = scr(robotPos()); burst(sx, sy-40, 26, {v:5, g:.15, size:5});
 }
 function drawFx(){
   fx.setTransform(DPR,0,0,DPR,0,0); fx.clearRect(0,0,W,H);
@@ -546,8 +620,8 @@ function answer(input, secs){
   const c = cats[st.i], hit = input ? match(c, input) : null, card = $("card");
   card.querySelector("form").remove(); card.querySelector(".skip").remove(); $("retry").remove();
   if(!hit){
-    st.log.push({c, input, km:0}); st.streak = 0; SFX.bad(); pose("No");
-    card.insertAdjacentHTML("beforeend", `<div class="res"><h2 class="bad">🚧 ROADWORKS</h2><p style="margin:4px 0 0">${secs>=TIME ? "Time's up!" : "Skipped."} You stay where you are this turn.</p></div>`);
+    st.log.push({c, input, km:0}); st.streak = 0; SFX.powerdown(); pose("Death");
+    card.insertAdjacentHTML("beforeend", `<div class="res"><h2 class="bad">🔋 OUT OF BATTERY</h2><p style="margin:4px 0 0">${secs>=TIME ? "Time's up!" : "Skipped."} Your robot needs a recharge and sits this turn out.</p></div>`);
     return setTimeout(next, 2600);
   }
   const base = hit[1], [mul, label] = speedOf(secs), km = Math.round(base*mul), t = tierOf(base), pct = pctOf(base), [rn, rc] = rarity(base);
@@ -565,7 +639,7 @@ function answer(input, secs){
   setTimeout(() => travel(from, st.km, t[0], () => setTimeout(next, 700)), 700);
 }
 function travel(from, to, mode, done){
-  ride(mode); moving = true; SFX.whoosh();
+  ride(mode); moving = true; SFX.whoosh(); goHome(); G3.ctl.enabled = false;
   const t0 = performance.now(), dur = clamp(1400 + (to-from)*10, 1600, 4200);
   let pauseUntil = 0, pausedTotal = 0, lastTick = Math.floor(from/10); // the ride stops for every city party, then carries on
   (function step(now){
@@ -579,10 +653,10 @@ function travel(from, to, mode, done){
     const city = CITIES[reached+1];
     if(city && kmNow >= city.km-.01){
       reached++; const goal = reached===CITIES.length-1; celebrate(city, goal);
-      if(goal){ moving=false; ride(null); setTimeout(()=>pose("Dance"), CUT_MS); return setTimeout(done, CUT_MS); }
+      if(goal){ moving=false; G3.ctl.enabled = true; ride(null); setTimeout(()=>pose("Dance"), CUT_MS); return setTimeout(done, CUT_MS); }
       pausedTotal += CUT_MS; pauseUntil = now + CUT_MS;
     }
-    if(f<1) requestAnimationFrame(step); else { moving = false; ride(null); pose("Idle"); done(); }
+    if(f<1) requestAnimationFrame(step); else { moving = false; G3.ctl.enabled = true; ride(null); pose("Idle"); done(); }
   })(t0);
 }
 function next(){ st.i++; st.km >= GOAL ? finish() : ask(); }
@@ -592,7 +666,7 @@ function finish(){
   $("card").innerHTML = `<div class="end"><p class="meta" style="justify-content:center">${TH.title} · your road trip</p><div class="big">${Math.round(st.km)} KM</div>
     <p style="margin:2px 0">${made ? `You made it to ${esc(TH.goal)}! 🏆` : `You got as far as ${esc(city.name)}.`}</p><div class="grid">${sq}</div>
     <div class="btns"><button id="copy">COPY MY TRIP</button><a href="index.html">ALL GAMES</a></div>
-    <div class="rare"><h2>ALL ANSWERS · RAREST FIRST</h2>${st.log.map(l => `<details><summary><span class="rq">${esc(l.c.t)}</span><span class="you">${l.name ? "✔ "+esc(l.name)+" · +"+l.km+" km" : "✘ no answer"}</span></summary><ol>${
+    <div class="rare"><h2>ALL ANSWERS · RAREST FIRST</h2>${st.log.map(l => `<details><summary><span class="rq">${esc(l.c.t)}</span><span class="you">${l.name ? "✔ "+esc(l.name)+" · +"+l.km+" km" : "🔋 out of battery"}</span></summary><ol>${
       l.c.a.slice().sort((x,y)=>y[1]-x[1]).map(a => `<li class="${l.name===a[0]?"me":""}"><i>${tierOf(a[1])[1]}</i><span>${esc(a[0])}</span><b>${a[1]} km</b></li>`).join("")}</ol></details>`).join("")}</div>
     <p style="color:var(--mute);font-size:13px;margin-top:14px">Post your km under today's Short. Tomorrow: a brand new world.</p></div>`;
   $("copy").onclick = () => navigator.clipboard && navigator.clipboard.writeText(`Road Trip · ${TH.title} · ${dk(new Date())}\n${Math.round(st.km)}/${GOAL} km ${sq}\n${location.href}`).then(()=>$("copy").textContent="COPIED ✓");
@@ -603,13 +677,17 @@ $("snd").textContent = S.on ? "🔊" : "🔇";
 $("snd").onclick = () => { S.on = !S.on; localStorage.setItem("road_mute", S.on?"0":"1"); $("snd").textContent = S.on ? "🔊" : "🔇"; };
 $("world").textContent = TH.title;
 new ResizeObserver(resize).observe($("stage")); // the card under the map changes height between screens
-resize(); paintTerrain(); initBot();
-(function frame(now){ drawMap(now/1000); drawFx(); requestAnimationFrame(frame); })(performance.now());
+if(!window.THREE || !THREE.MapControls){ $("card").innerHTML = `<p class="meta">Couldn't load the 3D engine. Check your connection and refresh.</p>`; throw new Error("three.js missing"); }
+$("stage").style.setProperty("--acc", TH.accent);
+paintTerrain(); initWorld();
+$("cambtn").onclick = () => G3.follow ? goOverview() : goHome();
+const clock = new THREE.Clock();
+(function frame(){ const dt = Math.min(.05, clock.getDelta()); render3D(dt, clock.elapsedTime); drawFx(); requestAnimationFrame(frame); })();
 loadCats().then(({CATS, DAYS}) => {
   cats = todayCats(CATS, DAYS);
   $("card").innerHTML = `<p class="meta">${new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})} · new world every day</p>
     <h2 class="q">${TH.title}: Spawn Point → ${esc(TH.goal)}</h2>
-    <p style="margin:4px 0 8px;color:var(--mute)">8 categories, one answer each. The rarer your answer, the cooler the ride. Answer fast for a speed bonus. Wrong? Just try again until the clock runs out. Every city you pass is a party.</p>
+    <p style="margin:4px 0 8px;color:var(--mute)">8 categories, one answer each. The rarer your answer, the cooler the ride. Answer fast for a speed bonus. Wrong? Just try again. Run out of time and your robot runs out of battery. Drag and zoom the map any time. Every city you pass is a party.</p>
     ${tiersHTML()}<div class="btns"><button class="go" id="start">START THE TRIP →</button></div>`;
   $("start").onclick = () => { ac(); SFX.ok(); ask(); };
 }).catch(e => { console.error(e); $("card").innerHTML = `<p class="meta">Couldn't load today's categories. Check your connection and refresh.</p>`; });
