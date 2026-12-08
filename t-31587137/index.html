@@ -162,7 +162,7 @@ const THEMES = [
    names:["Palm Pier","Heist Harbor","Sunset Strip","Airboat Bayou","Neon Beach","Gator Swamp","Wanted Level Five","Getaway Bridge","Ocean Boulevard","Chopper Pad","Casino Row"], goal:"Mansion Hill",
    clusters:["palm","palm","palm","car","pool"], house:"tower",
    villages:["Tax Fraud Bay","Getaway Gas Station","Flamingo Motel","Speed Trap Corner","Jet Ski Jetty"],
-   marks:[["🗿","Statue of the Getaway Driver","statue","WANTED: ★★★★★","german"],["💰","Casino Vault","loot","HEIST COMPLETE","money"],["🎡","Pier Ferris Wheel","wheel","WASTED... JK","comedy2"],["📡","Radio Tower","tower","MISSION PASSED! RESPECT +","tiki"]]},
+   marks:[["🗿","Statue of the Getaway Driver","statue","WANTED: ★★★★★","vemlenta"],["💰","Casino Vault","loot","HEIST COMPLETE","money"],["🎡","Pier Ferris Wheel","wheel","WASTED... JK","comedy2"],["📡","Radio Tower","tower","MISSION PASSED! RESPECT +","tiki"]]},
   {id:"island", look:"neon", night:false, title:"STORM ISLAND", ground:["#7cc46a","#6fb65e","#62a853"], water:"#2bb3e0", road:"#4a4a52", curb:"#ffffff", line:"#ffd166", accent:"#9b5cff", sky:0xa8dcff,
    pal:[0xf2e6d0,0xd8e8f0,0xf0c8a0,0xc8d8b0], cutSky:0x9fd4ff,
    names:["Drop Zone","Loot Lake","Hot Drop Hills","Storm Edge","Bush Camper Bay","Medkit Meadow","Supply Drop Ridge","Third Party Park","Zone Wall","Final Circle Falls","Sniper Peak"], goal:"Last Squad Standing",
@@ -548,11 +548,11 @@ function noise(d, g=.15, freq=1200, t0=0, sweep){ const c = ac(); if(!c) return;
 function horn(f, t0, d){ const c = ac(); if(!c) return; const o=c.createOscillator(), lp=c.createBiquadFilter(), a=c.createGain(), t=c.currentTime+t0;
   o.type="sawtooth"; o.frequency.setValueAtTime(f*1.04,t); o.frequency.linearRampToValueAtTime(f,t+.05); lp.type="lowpass"; lp.frequency.value=2600;
   a.gain.setValueAtTime(0,t); a.gain.linearRampToValueAtTime(.055,t+.02); a.gain.setValueAtTime(.055,t+d); a.gain.linearRampToValueAtTime(0,t+d+.05); o.connect(lp).connect(a).connect(c.destination); o.start(t); o.stop(t+d+.08); }
-const CLIPS = ["jackpot","granny","tiki","german","money","faah","lizard","applepay","crack","whistle","pop","impact","notify","crying","comedy1","comedy2","boing"], BUF = {};
+const CLIPS = ["jackpot","granny","tiki","vemlenta","money","faah","lizard","applepay","crack","whistle","pop","impact","notify","crying","comedy1","comedy2","boing"], BUF = {};
 function loadClips(){ ac(); const c = S.ctx; if(!c || BUF._) return; BUF._ = 1;
   CLIPS.forEach(n => fetch(`sfx/${n}.mp3`).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)).then(d => BUF[n] = d).catch(() => {})); }
 function clip(n, g=.9, t0=0){ const c = ac(); if(!c || !BUF[n]) return false; const src = c.createBufferSource(), a = c.createGain(); src.buffer = BUF[n]; a.gain.value = g; src.connect(a).connect(c.destination); src.start(c.currentTime+t0); return true; }
-const MEME_CLIPS = ["jackpot","granny","tiki","german","money"]; let lastMeme = "";
+const MEME_CLIPS = ["jackpot","granny","tiki","vemlenta","money"]; let lastMeme = "";
 const SFX = {
   fanfare(){ [523,659,784,1047].forEach((f,i)=>tone(f,.25,"square",.07,i*.09)); tone(1047,.7,"triangle",.1,.36); tone(1319,.7,"triangle",.07,.36); },
   boom(){ tone(120,.6,"sine",.35,0,40); noise(.5,.25,600,0,120); },
