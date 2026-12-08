@@ -701,7 +701,7 @@ const esc = s => String(s).replace(/[&<>"]/g, m => ({"&":"&amp;","<":"&lt;",">":
 
 // ---- online: leaderboard + real answer percentages (Supabase REST, no library) ----
 // Fill in from Supabase → Project Settings → API. The anon public key is meant to be in the page; never put the service_role key here.
-const SB = {url:"", key:""};
+const SB = {url:"https://aihnawoltsvtmglwkczw.supabase.co", key:"sb_publishable_TEEun_yrzG-klnxL4VdBJw_-T8jFfN-"};
 // shortcut: scores are trusted from the browser, so a cheater could post a fake 1200; add a server-side check if that happens.
 const sb = (path, body) => SB.url ? fetch(`${SB.url}/rest/v1/${path}`, {method: body ? "POST" : "GET", body: body && JSON.stringify(body),
   headers:{apikey:SB.key, Authorization:`Bearer ${SB.key}`, "Content-Type":"application/json", Prefer:"return=minimal"}}).then(r => { if(!r.ok) throw new Error("supabase "+r.status); return body ? null : r.json(); }) : Promise.reject(new Error("offline"));
