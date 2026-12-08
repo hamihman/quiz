@@ -97,6 +97,14 @@ input:disabled{opacity:.55}
 .rare li b{color:#facc15;white-space:nowrap}
 .rare li.me{background:#14532d;border-radius:8px}
 .rare li.me b{color:#86efac}
+.board{margin:18px auto 0;text-align:left;background:#0b1020;border-radius:14px;padding:12px 14px;border:1px solid var(--line)}
+.board h2{font-size:24px;text-align:center;margin-bottom:8px}
+.postf{display:flex;gap:8px;margin-bottom:8px}
+.board ol{list-style:none;margin:0;padding:0}
+.board li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 8px;border-top:1px solid #26305a;font-weight:700}
+.board li i{font-style:normal;text-align:center}
+.board li b{color:#facc15}
+.board li.me{background:#14532d;border-radius:8px}
 .shake{animation:shake .45s}
 @keyframes shake{20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
 @media (prefers-reduced-motion:reduce){.shake,.toast,.rar,.rar::after{animation:none}}
@@ -114,6 +122,7 @@ input:disabled{opacity:.55}
   </div>
   <div class="world" id="world"></div>
   <div class="hud"><small>Road Trip</small><b id="km">0</b> <span style="color:var(--mute);font-weight:700">/ 1200 km</span></div>
+  <button class="cambtn" id="viewbtn" style="bottom:116px;font:900 13px Inter,sans-serif"></button>
   <button class="cambtn" id="cambtn" aria-label="See the whole map">🗺️</button>
   <button class="snd" id="snd" aria-label="Sound on or off">🔊</button>
 </div>
@@ -217,7 +226,8 @@ function heightAt(x, y){
 const map = $("map"), fxc = $("fx"), fx = fxc.getContext("2d");
 let W=0, H=0, DPR=1, kmNow = 0, reached = 0, vReached = 0, moving = false, lastKmShown = -1;
 const G3 = {ok:false}, B = {ok:false, veh:{}, mode:null, heading:Math.PI, acts:{}, cur:null, cut:false}, C = {on:false};
-const OFF = [0, 24, 20]; // follow camera offset from the robot
+let VIEW = localStorage.getItem("road_view")==="2d" ? "2d" : "3d";
+const camOff = () => VIEW==="2d" ? [0, 36, .01] : [0, 24, 20]; // follow camera: straight down like a paper map, or tilted 3D
 function resize(){ DPR = Math.min(2, devicePixelRatio||1); const b = $("stage").getBoundingClientRect(); W=b.width; H=b.height;
   fxc.width=W*DPR; fxc.height=H*DPR;
   for(const [R,cam] of [[G3.R,G3.cam],[C.R,C.cam]]) if(R){ R.setSize(W,H,false); cam.aspect = W/H; cam.updateProjectionMatrix(); } }
@@ -268,7 +278,7 @@ function initWorld(){
   ctl.minDistance = 7; ctl.maxDistance = 320; ctl.zoomSpeed = 1.1;
   ctl.addEventListener("start", () => { G3.goal = null; if(G3.follow){ G3.follow = false; camBtn(); } });
   ctl.addEventListener("change", () => { const t = ctl.target, cx = clamp(t.x,-55,55), cz = clamp(t.z,-125,125); if(cx!==t.x || cz!==t.z){ const d = new T.Vector3(cx-t.x,0,cz-t.z); t.add(d); cam.position.add(d); } });
-  const rp = robotPos(); cam.position.set(rp.x+OFF[0], rp.y+OFF[1], rp.z+OFF[2]); ctl.target.copy(rp); G3.last = rp.clone(); G3.follow = true;
+  const rp = robotPos(); const o = camOff(); cam.position.set(rp.x+o[0], rp.y+o[1], rp.z+o[2]); ctl.target.copy(rp); G3.last = rp.clone(); G3.follow = true;
   initBot(T, s); initCut(T); G3.ok = true; resize();
 }
 function label(html, cls){ const el = document.createElement("div"); el.className = cls; el.innerHTML = html; $("labels").appendChild(el); return el; }
@@ -328,14 +338,14 @@ function buildProps(T, s){
 const robotPos = () => { const [x,y] = at(kmNow); return W3(x, y, 0); };
 function camBtn(){ $("cambtn").textContent = G3.follow ? "🗺️" : "🤖"; $("cambtn").setAttribute("aria-label", G3.follow ? "See the whole map" : "Back to the robot"); }
 function goHome(){ G3.follow = true; G3.goal = {home:true}; camBtn(); }
-function goOverview(){ G3.follow = false; G3.goal = {pos:new THREE.Vector3(0, 250, 120), tgt:new THREE.Vector3(0, 0, -4)}; camBtn(); }
+function goOverview(){ G3.follow = false; G3.goal = {pos: VIEW==="2d" ? new THREE.Vector3(0, 290, .01) : new THREE.Vector3(0, 250, 120), tgt:new THREE.Vector3(0, 0, -4)}; camBtn(); }
 function scr(v){ const p = v.clone().project(G3.cam); return [(p.x+1)/2*W, (1-p.y)/2*H, p.z]; }
 function render3D(dt, t){
   const cam = G3.cam, ctl = G3.ctl, rp = robotPos();
   if(!B.cut && B.rig){ B.rig.position.copy(rp); B.rig.rotation.y += (((B.heading - B.rig.rotation.y + Math.PI*3) % (Math.PI*2)) - Math.PI) * .15;
     B.rig.position.y = B.mode==="truck" || B.mode==="kart" ? Math.abs(Math.sin(t*14))*.05 : 0; }
   botTick(dt, t);
-  if(G3.goal){ const gp = G3.goal.home ? rp.clone().add(new THREE.Vector3(...OFF)) : G3.goal.pos, gt = G3.goal.home ? rp : G3.goal.tgt;
+  if(G3.goal){ const gp = G3.goal.home ? rp.clone().add(new THREE.Vector3(...camOff())) : G3.goal.pos, gt = G3.goal.home ? rp : G3.goal.tgt;
     cam.position.lerp(gp, .09); ctl.target.lerp(gt, .09); if(cam.position.distanceTo(gp) < .05) G3.goal = null; }
   else if(G3.follow){ const d = rp.clone().sub(G3.last); cam.position.add(d); ctl.target.add(d); }
   G3.last.copy(rp); ctl.update();
@@ -588,6 +598,13 @@ async function loadCats(){
 }
 const esc = s => String(s).replace(/[&<>"]/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
 
+// ---- online: leaderboard + real answer percentages (Supabase REST, no library) ----
+// Fill in from Supabase → Project Settings → API. The anon public key is meant to be in the page; never put the service_role key here.
+const SB = {url:"", key:""};
+// shortcut: scores are trusted from the browser, so a cheater could post a fake 1200; add a server-side check if that happens.
+const sb = (path, body) => SB.url ? fetch(`${SB.url}/rest/v1/${path}`, {method: body ? "POST" : "GET", body: body && JSON.stringify(body),
+  headers:{apikey:SB.key, Authorization:`Bearer ${SB.key}`, "Content-Type":"application/json", Prefer:"return=minimal"}}).then(r => { if(!r.ok) throw new Error("supabase "+r.status); return body ? null : r.json(); }) : Promise.reject(new Error("offline"));
+const TODAY = dk(new Date());
 let cats = [], st = {i:0, km:0, log:[], streak:0}, timer = null;
 const tiersHTML = on => `<div class="tiers">${TIERS.map(t=>`<span class="tier${t[0]===on?" on":""}"><i>${t[1]}</i>${t[2]}</span>`).join("")}</div>`;
 function ask(){
@@ -632,9 +649,14 @@ function answer(input, secs){
   card.querySelector(".tiers").outerHTML = tiersHTML(t[0]);
   card.insertAdjacentHTML("beforeend", `<div class="res"><span class="rar" style="--rc:${rc}">${rn}</span>${st.streak>=2 ? `<span class="streak">🔥 ${st.streak} IN A ROW!</span>` : ""}
     <h2 class="ok">${esc(hit[0])} · +${km} km</h2>
-    <div class="pct"><span>${pct<1 ? "<1" : Math.round(pct)}% of players said this</span><span class="meter"><i id="meter"></i></span></div>
+    <div class="pct"><span id="pcttxt">${pct<1 ? "<1" : Math.round(pct)}% of players said this</span><span class="meter"><i id="meter"></i></span></div>
     <p style="margin:4px 0 0">${t[1]} ${t[2]}${label ? " · "+label : ""}</p></div>`);
   requestAnimationFrame(()=>{ const m=$("meter"); if(m) m.style.width = Math.min(100, pct*1.6)+"%"; });
+  // real share once enough players answered today; the estimate stays until then
+  sb("picks", {day:TODAY, cat:c.id, answer:hit[0]}).then(() => sb(`pick_counts?day=eq.${TODAY}&cat=eq.${encodeURIComponent(c.id)}&select=answer,n`)).then(rows => {
+    const total = rows.reduce((a,r)=>a+r.n,0), mine = (rows.find(r=>r.answer===hit[0])||{n:0}).n, p = 100*mine/total;
+    if(total >= 10 && $("pcttxt")){ $("pcttxt").textContent = `${p<1 ? "<1" : Math.round(p)}% of ${total} players said this`; $("meter").style.width = Math.min(100, p*1.6)+"%"; }
+  }).catch(()=>{});
   const from = st.km; st.km = Math.min(GOAL, st.km+km);
   setTimeout(() => travel(from, st.km, t[0], () => setTimeout(next, 700)), 700);
 }
@@ -668,8 +690,27 @@ function finish(){
     <div class="btns"><button id="copy">COPY MY TRIP</button><a href="index.html">ALL GAMES</a></div>
     <div class="rare"><h2>ALL ANSWERS · RAREST FIRST</h2>${st.log.map(l => `<details><summary><span class="rq">${esc(l.c.t)}</span><span class="you">${l.name ? "✔ "+esc(l.name)+" · +"+l.km+" km" : "🔋 out of battery"}</span></summary><ol>${
       l.c.a.slice().sort((x,y)=>y[1]-x[1]).map(a => `<li class="${l.name===a[0]?"me":""}"><i>${tierOf(a[1])[1]}</i><span>${esc(a[0])}</span><b>${a[1]} km</b></li>`).join("")}</ol></details>`).join("")}</div>
+    <div class="board" id="board" hidden><h2>🏁 TODAY'S TOP 10</h2>
+      <form id="postf" class="postf"><input id="nick" maxlength="16" placeholder="Your nickname" aria-label="Nickname for the leaderboard" autocomplete="nickname"><button class="go">POST</button></form>
+      <ol id="top"></ol></div>
     <p style="color:var(--mute);font-size:13px;margin-top:14px">Post your km under today's Short. Tomorrow: a brand new world.</p></div>`;
+  board();
   $("copy").onclick = () => navigator.clipboard && navigator.clipboard.writeText(`Road Trip · ${TH.title} · ${dk(new Date())}\n${Math.round(st.km)}/${GOAL} km ${sq}\n${location.href}`).then(()=>$("copy").textContent="COPIED ✓");
+}
+function board(){
+  const posted = localStorage.getItem("road_posted_"+TODAY), me = localStorage.getItem("road_name") || "";
+  const show = () => sb(`scores?day=eq.${TODAY}&select=name,km,hits&order=km.desc,created_at.asc&limit=10`).then(rows => {
+    $("board").hidden = false; const mine = localStorage.getItem("road_posted_"+TODAY);
+    $("top").innerHTML = rows.length ? rows.map((r,i) => `<li class="${mine && r.name===me && r.km===+mine ? "me" : ""}"><i>${["🥇","🥈","🥉"][i] || i+1}</i><span>${esc(r.name)}</span><b>${r.km} km</b></li>`).join("") : `<li><span>Be the first on the board today!</span></li>`;
+  }).catch(() => { $("board").hidden = true; });
+  if(posted) $("postf").remove(); else { $("nick").value = me;
+    $("postf").onsubmit = e => { e.preventDefault(); const name = $("nick").value.trim().replace(/[^A-Za-z0-9 _.-]/g,"").slice(0,16);
+      if(name.length < 2){ $("nick").focus(); $("nick").placeholder = "2+ letters, A-Z 0-9"; $("nick").value = ""; return; }
+      const btn = $("postf").querySelector("button"); btn.disabled = true;
+      sb("scores", {day:TODAY, name, km:Math.round(st.km), hits:st.log.filter(l=>l.km).length}).then(() => {
+        localStorage.setItem("road_name", name); localStorage.setItem("road_posted_"+TODAY, String(Math.round(st.km))); $("postf").remove(); SFX.coins(); show();
+      }).catch(() => { btn.disabled = false; btn.textContent = "RETRY"; }); }; }
+  show();
 }
 
 // ================= START =================
@@ -681,6 +722,9 @@ if(!window.THREE || !THREE.MapControls){ $("card").innerHTML = `<p class="meta">
 $("stage").style.setProperty("--acc", TH.accent);
 paintTerrain(); initWorld();
 $("cambtn").onclick = () => G3.follow ? goOverview() : goHome();
+const viewBtn = () => { $("viewbtn").textContent = VIEW==="3d" ? "2D" : "3D"; $("viewbtn").setAttribute("aria-label", `Switch to ${VIEW==="3d" ? "2D map" : "3D"} view`); };
+$("viewbtn").onclick = () => { VIEW = VIEW==="3d" ? "2d" : "3d"; localStorage.setItem("road_view", VIEW); viewBtn(); G3.follow ? goHome() : goOverview(); };
+viewBtn();
 const clock = new THREE.Clock();
 (function frame(){ const dt = Math.min(.05, clock.getDelta()); render3D(dt, clock.elapsedTime); drawFx(); requestAnimationFrame(frame); })();
 loadCats().then(({CATS, DAYS}) => {
