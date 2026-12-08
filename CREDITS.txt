@@ -1,5 +1,6 @@
 3D models in models/ are CC0 1.0:
 - skate, cart, kart, truck, ufo: Kenney (https://kenney.nl)
+- dragon (Road Trip): Quaternius (https://quaternius.com)
 - robot (the hero): Quaternius (https://quaternius.com)
-The dragon is built in code.
+World Run's dragon is built in code.
 Map data in map.html: Natural Earth via world-atlas (public domain).

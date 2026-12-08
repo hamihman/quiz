@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Road Trip · Gaming in Numbers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* ROAD TRIP: World Run's daily categories on a fresh gaming-world map every day.
+   A 3D robot rides the vehicles on the map; every city you pass fires a random celebration. */
+:root{color-scheme:dark;--bg:#090c16;--panel:#121829;--line:#262e48;--ink:#f4f6fb;--mute:#97a2c0;--sun:#ff8a3d;--pink:#ff4fa3;--ok:#22c55e;--bad:#ef4444}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:hidden}
+h1,h2,.big{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#stage{position:relative;flex:1 1 56vh;min-height:330px;overflow:hidden;background:#000}
+#map,#fx{position:absolute;inset:0;width:100%;height:100%;display:block}
+#fx{pointer-events:none;z-index:4}
+#bot{position:absolute;z-index:3;width:200px;height:200px;margin:-150px 0 0 -100px;pointer-events:none}
+.top{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px 12px;pointer-events:none}
+.pill{display:flex;align-items:center;gap:8px;font-weight:900;font-size:12px;background:#090c16d0;padding:7px 11px;border-radius:999px;border:1px solid #ffffff22;backdrop-filter:blur(6px);pointer-events:auto}
+.pill a{color:var(--ink);text-decoration:none}
+.sunset{width:18px;height:18px;border-radius:50%;background:linear-gradient(#ffcf5a,var(--sun) 45%,var(--pink))}
+.sign{background:#0f7a3d;border:3px solid #fff;border-radius:8px;padding:3px 9px;font:700 12px/1.2 Inter,sans-serif;color:#fff;text-align:right;box-shadow:0 4px 14px #0008}
+.sign b{font-family:Anton,sans-serif;font-weight:400;font-size:17px;margin-left:6px}
+.hud{position:absolute;left:12px;bottom:12px;z-index:5;background:#090c16d0;border:1px solid #ffffff22;border-radius:12px;padding:6px 11px;backdrop-filter:blur(6px)}
+.hud b{font-family:Anton,sans-serif;font-weight:400;font-size:24px;color:#ffd166}
+.hud small{display:block;color:var(--mute);font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.snd{position:absolute;right:12px;bottom:12px;z-index:5;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff22;background:#090c16d0;font-size:18px}
+.world{position:absolute;left:50%;top:54px;transform:translateX(-50%);z-index:5;font:900 11px Inter,sans-serif;letter-spacing:.14em;color:#fff;background:#00000066;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.card{background:var(--panel);border-top:1px solid var(--line);padding:14px 16px calc(16px + env(safe-area-inset-bottom));width:100%;max-width:720px;margin:0 auto}
+.meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;letter-spacing:.06em;color:var(--mute);text-transform:uppercase;margin:0}
+.skip{background:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--mute);min-height:34px}
+.q{font-family:Anton,sans-serif;font-size:clamp(22px,5.6vw,30px);margin:6px 0 4px}
+.hint{font-size:13px;color:#ffd27a;margin:0 0 10px}
+.bar{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:6px}
+.bar b{color:var(--ink)}
+.time{height:6px;border-radius:9px;background:#0b1020;overflow:hidden;margin-bottom:10px}
+.time i{display:block;height:100%;background:linear-gradient(90deg,var(--sun),var(--pink));transform-origin:left;transition:transform .1s linear}
+form{display:flex;gap:8px}
+input{flex:1;font:700 17px Inter,sans-serif;color:var(--ink);background:#0b1020;border:2px solid var(--line);border-radius:12px;padding:12px 14px;min-height:50px}
+input:disabled{opacity:.55}
+.go{border:0;border-radius:12px;padding:0 20px;font-weight:900;background:linear-gradient(90deg,var(--sun),var(--pink));min-height:50px}
+.go:disabled{opacity:.4}
+.res{margin-top:12px;border-radius:12px;padding:12px 14px;background:#0b1020;border:1px solid var(--line);animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.res h2{font-size:24px}
+.ok{color:var(--ok)} .bad{color:var(--bad)}
+.pct{display:flex;align-items:center;gap:10px;margin:8px 0 2px;font-size:13px;color:var(--mute)}
+.meter{flex:1;height:8px;border-radius:9px;background:#1b2340;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ok);width:0;transition:width .8s ease-out}
+.tiers{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.tier{flex:0 0 auto;font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:4px 8px;text-align:center}
+.tier.on{border-color:var(--sun);color:var(--ink);background:#ff8a3d22}
+.tier i{font-style:normal;font-size:16px;display:block}
+.end{text-align:center}
+.end .big{font-size:58px;background:linear-gradient(#ffe08a,var(--sun));-webkit-background-clip:text;background-clip:text;color:transparent}
+.grid{font-size:24px;letter-spacing:2px;margin:6px 0}
+.list{text-align:left;margin-top:12px;font-size:14px}
+.list div{padding:7px 0;border-bottom:1px solid var(--line)}
+.list small{color:var(--mute);display:block}
+.btns{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.btns button,.btns a{border:1px solid var(--line);background:#0b1020;border-radius:999px;padding:10px 16px;font-weight:700;color:var(--ink);text-decoration:none;min-height:44px}
+.btns .go{border:0;background:linear-gradient(90deg,var(--sun),var(--pink));padding:12px 26px}
+.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="map" aria-label="Today's gaming world map with your route"></canvas>
+  <canvas id="bot" aria-hidden="true"></canvas>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="top">
+    <div class="pill"><span class="sunset" aria-hidden="true"></span><a href="index.html">GAMING IN NUMBERS</a></div>
+    <div class="sign" id="sign" aria-live="polite"></div>
+  </div>
+  <div class="world" id="world"></div>
+  <div class="hud"><small>Road Trip</small><b id="km">0</b> <span style="color:var(--mute);font-weight:700">/ 1200 km</span></div>
+  <button class="snd" id="snd" aria-label="Sound on or off">🔊</button>
+</div>
+<main class="card" id="card"><p class="meta">Loading today's world…</p></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const GOAL = 1200, TIME = 25, READ = 4;
+const dk = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const DAY = Math.round(new Date(dk(new Date())+"T12:00:00")/864e5);
+function rng(seed){ return () => { seed = (seed*1664525 + 1013904223) % 4294967296; return seed/4294967296; }; }
+const ease = f => f<.5 ? 2*f*f : 1-Math.pow(-2*f+2,2)/2, clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ================= TODAY'S WORLD =================
+// Original maps that nod to gaming genres (no real game maps or art). Theme and layout change every day.
+const THEMES = [
+  {id:"desert", title:"OPERATION DUST", sky:"#e9b872", ground:["#e2b26b","#d49a52","#c98a44"], water:"#3aa6b9", road:"#5b3b22", line:"#ffe9b0", accent:"#ff8a3d",
+   names:["Spawn Point","Bombsite Bazaar","Long Doors","Catwalk Canyon","Mirage Oasis","Dust Market","Tunnel Town","Inferno Heights","Sniper's Nest","Defuse Junction","Smoke Valley","Clutch City"], goal:"Champions Arena",
+   deco:["cactus","crate","rock","palm","ruin"]},
+  {id:"frost", title:"THE FROZEN REALM", sky:"#cfe3f5", ground:["#eef4fb","#dde8f4","#c9d8ea"], water:"#5b8fd6", road:"#6b5a4a", line:"#ffffff", accent:"#7cc4ff",
+   names:["Snowveil Village","Frostfang Hold","Dragon's Rest","Wolf Peak","Shout Mountain","Mead Hall","Ice Cave Crossing","Raven Watch","Arrow-to-the-Knee Inn","Giant's Camp","Frozen Falls","Northgate"], goal:"Sky Throne",
+   deco:["pine","mountain","pine","rock","castle"]},
+  {id:"neon", title:"NEON COAST", sky:"#2a1b4f", ground:["#3c8f5a","#347d4f","#2c6c45"], water:"#1fb6d9", road:"#262335", line:"#ffd166", accent:"#ff4fa3",
+   names:["Palm Pier","Heist Harbor","Sunset Strip","Airboat Bayou","Neon Beach","Gator Swamp","Wanted Level 5","Getaway Bridge","Ocean Boulevard","Chopper Pad","Casino Row","Flamingo Keys"], goal:"Mansion Hill",
+   deco:["palm","tower","palm","pool","car"]}
+];
+const R0 = rng(DAY*2654435761 % 4294967296 || 7);
+const TH = THEMES[DAY % THEMES.length];
+const WW = 1000, WH = 2200; // world size in map units, route runs bottom to top
+const CITY_KM = [0,170,340,510,680,850,1020,1200];
+const names = TH.names.map(n=>[R0(),n]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const CITIES = CITY_KM.map((km,i) => ({km, name: i===CITY_KM.length-1 ? TH.goal : names[i],
+  x: i===0 || i===CITY_KM.length-1 ? 500 : 230 + R0()*540, y: WH - 160 - (WH-320)*(km/GOAL)}));
+
+// smooth route through the cities, sampled so a km value maps to a point
+function catmull(p0,p1,p2,p3,t){ const t2=t*t, t3=t2*t; return [.5*((2*p1[0])+(-p0[0]+p2[0])*t+(2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2+(-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3),
+  .5*((2*p1[1])+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3)]; }
+const CP = CITIES.map(c=>[c.x,c.y]), ROUTE = []; // ROUTE[k] = point for km k (0..GOAL)
+for(let i=0;i<CP.length-1;i++){
+  const p0=CP[Math.max(0,i-1)], p1=CP[i], p2=CP[i+1], p3=CP[Math.min(CP.length-1,i+2)], a=CITY_KM[i], b=CITY_KM[i+1];
+  for(let k=a;k<(i===CP.length-2?b+1:b);k++) ROUTE[k] = catmull(p0,p1,p2,p3,(k-a)/(b-a));
+}
+const at = km => { const k = clamp(km,0,GOAL), i = Math.floor(k), f = k-i, a = ROUTE[i], b = ROUTE[Math.min(GOAL,i+1)]; return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f]; };
+
+// ---- paint the terrain once into an offscreen canvas ----
+const TS = 1.6, terrain = document.createElement("canvas"); terrain.width = WW*TS; terrain.height = WH*TS;
+function paintTerrain(){
+  const g = terrain.getContext("2d"), r = rng(DAY*7919+3); g.scale(TS,TS);
+  g.fillStyle = TH.ground[0]; g.fillRect(0,0,WW,WH);
+  for(let i=0;i<260;i++){ const x=r()*WW, y=r()*WH, s=60+r()*220; g.fillStyle = TH.ground[1+(i%2)]; g.globalAlpha=.35+r()*.35; g.beginPath(); g.ellipse(x,y,s,s*(.5+r()*.6),r()*3,0,7); g.fill(); }
+  g.globalAlpha = 1;
+  // lakes / coast
+  for(let i=0;i<5;i++){ const x = r()<.5 ? r()*180 : WW-r()*180, y = 200+r()*(WH-400), s = 90+r()*160;
+    g.fillStyle = shade(TH.water,-.25); blob(g,x,y+6,s,r); g.fillStyle = TH.water; blob(g,x,y,s,r);
+    g.strokeStyle = "#ffffff55"; g.lineWidth = 3; g.setLineDash([10,12]); blob(g,x,y,s*.8,r,true); g.setLineDash([]); }
+  // grid streets for neon world
+  if(TH.id==="neon"){ g.strokeStyle="#ffffff10"; g.lineWidth=2; for(let x=0;x<WW;x+=60){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,WH); g.stroke(); } for(let y=0;y<WH;y+=60){ g.beginPath(); g.moveTo(0,y); g.lineTo(WW,y); g.stroke(); } }
+  // decorations, kept off the road
+  const items=[]; for(let i=0;i<300;i++){ const x=r()*WW, y=r()*WH; let near=1e9; for(let k=0;k<=GOAL;k+=20){ const p=ROUTE[k]; near=Math.min(near,(p[0]-x)**2+(p[1]-y)**2); } if(near<70*70) continue; items.push([y,x,TH.deco[Math.floor(r()*TH.deco.length)],.7+r()*.7]); }
+  items.sort((a,b)=>a[0]-b[0]).forEach(([y,x,kind,s]) => deco(g,kind,x,y,s,r));
+  // road: shadow, asphalt, edge, centre dashes
+  const pathRoad = () => { g.beginPath(); ROUTE.forEach((p,k)=> k ? g.lineTo(p[0],p[1]) : g.moveTo(p[0],p[1])); };
+  g.lineCap = g.lineJoin = "round";
+  pathRoad(); g.strokeStyle = "#00000040"; g.lineWidth = 34; g.translate(0,6); g.stroke(); g.translate(0,-6);
+  pathRoad(); g.strokeStyle = shade(TH.road,.25); g.lineWidth = 30; g.stroke();
+  pathRoad(); g.strokeStyle = TH.road; g.lineWidth = 24; g.stroke();
+  pathRoad(); g.strokeStyle = TH.line; g.lineWidth = 3; g.setLineDash([14,14]); g.stroke(); g.setLineDash([]);
+}
+function blob(g,x,y,s,r,strokeOnly){ g.beginPath(); for(let a=0;a<=Math.PI*2+.01;a+=Math.PI/9){ const rr = s*(.8+.25*Math.sin(a*3+x)+.1*Math.cos(a*5+y)); const px=x+Math.cos(a)*rr, py=y+Math.sin(a)*rr*.7; a ? g.lineTo(px,py) : g.moveTo(px,py); } strokeOnly ? g.stroke() : g.fill(); }
+function shade(hex, k){ const n=parseInt(hex.slice(1),16); let r=n>>16, gg=n>>8&255, b=n&255; const f = v => clamp(Math.round(k<0 ? v*(1+k) : v+(255-v)*k),0,255); return `rgb(${f(r)},${f(gg)},${f(b)})`; }
+function deco(g,kind,x,y,s,r){
+  g.save(); g.translate(x,y); g.scale(s,s);
+  g.fillStyle="#00000030"; g.beginPath(); g.ellipse(4,4,18,7,0,0,7); g.fill(); // shadow
+  const P = (c,pts) => { g.fillStyle=c; g.beginPath(); pts.forEach((p,i)=> i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); g.fill(); };
+  if(kind==="pine"){ P("#2f6b4a",[[0,-46],[16,-14],[-16,-14]]); P("#3d8a5c",[[0,-46],[16,-14],[0,-14]]); P("#2f6b4a",[[0,-30],[20,4],[-20,4]]); P("#3d8a5c",[[0,-30],[20,4],[0,4]]); if(TH.id==="frost"){ P("#ffffff",[[0,-46],[7,-33],[-7,-33]]); P("#ffffffcc",[[0,-30],[8,-17],[-8,-17]]); } g.fillStyle="#6b4a2a"; g.fillRect(-3,4,6,6); }
+  else if(kind==="mountain"){ P("#8aa0bb",[[-34,6],[0,-52],[34,6]]); P("#a9bdd4",[[0,-52],[34,6],[4,6]]); P("#ffffff",[[0,-52],[12,-32],[2,-36],[-10,-30]]); }
+  else if(kind==="cactus"){ g.fillStyle="#3f8f4f"; g.fillRect(-5,-36,10,40); g.fillRect(-16,-24,6,14); g.fillRect(-16,-14,12,5); g.fillRect(10,-30,6,14); g.fillRect(4,-20,12,5); g.fillStyle="#57a866"; g.fillRect(-1,-36,4,40); }
+  else if(kind==="crate"){ g.fillStyle="#9a6a3a"; g.fillRect(-14,-24,28,28); g.strokeStyle="#6e4824"; g.lineWidth=3; g.strokeRect(-14,-24,28,28); g.beginPath(); g.moveTo(-14,-24); g.lineTo(14,4); g.stroke(); }
+  else if(kind==="rock"){ P(TH.id==="frost"?"#9fb2c8":"#9b8a76",[[-16,4],[-10,-12],[4,-16],[16,-4],[12,4]]); P(TH.id==="frost"?"#c3d2e2":"#b8a690",[[-10,-12],[4,-16],[2,-4]]); }
+  else if(kind==="palm"){ g.strokeStyle="#8a6a3e"; g.lineWidth=5; g.beginPath(); g.moveTo(0,4); g.quadraticCurveTo(6,-18,2,-40); g.stroke(); g.fillStyle="#2f9e5c"; for(let k=0;k<6;k++){ g.save(); g.translate(2,-40); g.rotate(k*1.05); g.beginPath(); g.ellipse(14,0,15,4,0,0,7); g.fill(); g.restore(); } }
+  else if(kind==="ruin"){ g.fillStyle="#c7a476"; g.fillRect(-18,-30,8,34); g.fillRect(10,-22,8,26); g.fillRect(-20,-34,40,7); }
+  else if(kind==="castle"){ g.fillStyle="#7d8ba3"; g.fillRect(-18,-30,36,34); g.fillRect(-22,-40,10,44); g.fillRect(12,-40,10,44); g.fillStyle="#3a4a66"; g.fillRect(-4,-14,8,18); P("#c8475a",[[-22,-40],[-17,-54],[-12,-40]]); P("#c8475a",[[12,-40],[17,-54],[22,-40]]); }
+  else if(kind==="tower"){ const h=40+((x*7)%40); g.fillStyle="#3b2e6e"; g.fillRect(-14,-h,28,h+4); g.fillStyle="#ff4fa3"; for(let yy=-h+6;yy<0;yy+=10) g.fillRect(-10,yy,20,3); g.fillStyle="#7cf3ff"; g.fillRect(-14,-h,28,3); }
+  else if(kind==="pool"){ g.fillStyle="#ffffff"; g.fillRect(-18,-12,36,20); g.fillStyle="#3fd0f0"; g.fillRect(-15,-9,30,14); }
+  else if(kind==="car"){ g.fillStyle=["#ff4fa3","#ffd166","#7cf3ff"][Math.floor(r()*3)]; g.fillRect(-12,-8,24,12); g.fillStyle="#1d1d2b"; g.fillRect(-6,-12,12,6); }
+  g.restore();
+}
+
+// ================= MAP RENDER LOOP =================
+const map = $("map"), mc = map.getContext("2d"), fxc = $("fx"), fx = fxc.getContext("2d");
+let W=0, H=0, DPR=1, cam = {x:500, y:WH-200, s:1}, kmNow = 0, reached = 0, moving = false;
+function resize(){ DPR = Math.min(2, devicePixelRatio||1); const b = $("stage").getBoundingClientRect(); W=b.width; H=b.height;
+  for(const c of [map,fxc]){ c.width=W*DPR; c.height=H*DPR; } }
+new ResizeObserver(resize).observe($("stage")); // the card under the map changes height between screens
+const toScreen = (x,y) => [(x-cam.x)*cam.s + W/2, (y-cam.y)*cam.s + H*.58];
+function drawMap(t){
+  const [px,py] = at(kmNow), want = clamp(W/560, .55, 1.4) * (moving ? .92 : 1);
+  cam.s += (want-cam.s)*.06; cam.x += (clamp(px, W/2/cam.s, WW-W/2/cam.s) - cam.x)*.1; cam.y += (py-cam.y)*.1;
+  mc.setTransform(DPR,0,0,DPR,0,0); mc.fillStyle = TH.ground[2]; mc.fillRect(0,0,W,H);
+  mc.save(); mc.translate(W/2, H*.58); mc.scale(cam.s, cam.s); mc.translate(-cam.x, -cam.y);
+  mc.drawImage(terrain, 0, 0, WW, WH);
+  // travelled part glows
+  mc.lineCap = mc.lineJoin = "round"; mc.beginPath(); for(let k=0;k<=Math.floor(kmNow);k++){ const p=ROUTE[k]; k ? mc.lineTo(p[0],p[1]) : mc.moveTo(p[0],p[1]); } mc.lineTo(px,py);
+  mc.strokeStyle = TH.accent; mc.globalAlpha=.35; mc.lineWidth = 22; mc.stroke(); mc.globalAlpha=1; mc.lineWidth = 8; mc.strokeStyle = "#fff"; mc.stroke(); mc.lineWidth=5; mc.strokeStyle=TH.accent; mc.stroke();
+  // cities
+  CITIES.forEach((c,i) => {
+    const got = c.km <= kmNow+.5, goal = i===CITIES.length-1, pulse = got ? 0 : Math.sin(t*3+i)*2;
+    mc.fillStyle="#00000040"; mc.beginPath(); mc.ellipse(c.x+3,c.y+6,26,10,0,0,7); mc.fill();
+    mc.fillStyle = got ? TH.accent : "#ffffff"; mc.beginPath(); mc.arc(c.x,c.y,(goal?22:17)+pulse,0,7); mc.fill();
+    mc.lineWidth = 5; mc.strokeStyle = got ? "#fff" : "#1c2238"; mc.stroke();
+    mc.fillStyle = got ? "#fff" : "#1c2238"; mc.font = `${goal?22:16}px Anton`; mc.textAlign="center"; mc.textBaseline="middle"; mc.fillText(goal ? "🏆" : i===0 ? "★" : String(i), c.x, c.y+1);
+    mc.font = "16px Anton"; mc.textAlign = c.x > 600 ? "right" : "left"; const tx = c.x + (c.x > 600 ? -30 : 30);
+    mc.lineWidth = 5; mc.strokeStyle = "#0b1020"; mc.strokeText(c.name.toUpperCase(), tx, c.y); mc.fillStyle = "#fff"; mc.fillText(c.name.toUpperCase(), tx, c.y);
+    mc.font = "700 11px Inter"; mc.strokeText(c.km+" KM", tx, c.y+17); mc.fillStyle = "#ffd166"; mc.fillText(c.km+" KM", tx, c.y+17);
+  });
+  mc.restore();
+  // vignette
+  const vg = mc.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75); vg.addColorStop(0,"#0000"); vg.addColorStop(1,"#0008"); mc.fillStyle=vg; mc.fillRect(0,0,W,H);
+  // robot sits on the marker
+  const [sx,sy] = toScreen(px,py); $("bot").style.left = sx+"px"; $("bot").style.top = sy+"px";
+  const next = CITIES.find(c=>c.km>kmNow+.5) || CITIES[CITIES.length-1];
+  $("sign").innerHTML = `${next.name}<b>${Math.max(0,Math.round(next.km-kmNow))} km</b>`;
+  $("km").textContent = Math.round(kmNow);
+}
+
+// ================= 3D ROBOT ON THE MARKER =================
+const B = {ok:false, veh:{}, mode:null, heading:Math.PI, acts:{}, cur:null};
+function initBot(){
+  const T = window.THREE; if(!T || !T.GLTFLoader) return;
+  const cv = $("bot"), R = new T.WebGLRenderer({canvas:cv, alpha:true, antialias:true}); R.setPixelRatio(Math.min(2,devicePixelRatio||1)); R.setSize(200,200,false);
+  R.outputEncoding = T.sRGBEncoding;
+  const scene = new T.Scene(), cam3 = new T.PerspectiveCamera(30, 1, .1, 100); cam3.position.set(0, 6.2, 7.2); cam3.lookAt(0, .9, 0); cam3.updateMatrixWorld(); const foot = new T.Vector3(0,0,0).project(cam3); cv.style.marginTop = -((1-foot.y)/2*200) + "px"; // robot's feet land on the route point
+  scene.add(new T.HemisphereLight(0xffffff, 0x445566, 1.05)); const sun = new T.DirectionalLight(0xffffff, .9); sun.position.set(3,6,4); scene.add(sun);
+  const shadow = new T.Mesh(new T.CircleGeometry(1,24), new T.MeshBasicMaterial({color:0x000000, transparent:true, opacity:.28})); shadow.rotation.x = -Math.PI/2; scene.add(shadow);
+  const rig = new T.Group(); scene.add(rig); B.rig = rig; B.shadow = shadow;
+  const ld = new T.GLTFLoader(), fit = (obj, size, axis) => { const b = new T.Box3().setFromObject(obj), s = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), k = size / (axis==="y" ? s.y : Math.max(s.x, s.z));
+    const p = new T.Group(); p.scale.setScalar(k); p.position.set(-c.x*k, -b.min.y*k, -c.z*k); p.add(obj); p.userData.h = s.y*k; return p; };
+  ld.load("models/robot.glb", g => {
+    const p = fit(g.scene, 1.5, "y"); B.robot = p; rig.add(p); B.mx = new T.AnimationMixer(g.scene);
+    g.animations.forEach(a => B.acts[a.name.replace("Robot_","")] = B.mx.clipAction(a)); B.ok = true; pose("Wave");
+  });
+  // vehicles: size relative to the robot, seat height as a share of the vehicle's height
+  const VEH = {skate:["skate",1.3,1], cart:["cart",1.6,.42], kart:["kart",1.8,.3], truck:["truck",2.6,1], dragon:["dragon",3.4,.5], ufo:["ufo",3,.85]};
+  Object.entries(VEH).forEach(([k,[file,size,seat]]) => ld.load(`models/${file}.glb`, g => {
+    const kart = g.scene.getObjectByName("character"); if(kart) kart.parent.remove(kart);
+    const p = fit(g.scene, size, "xz"); p.visible = false; p.userData.seat = seat * p.userData.h; rig.add(p); B.veh[k] = p;
+    p.userData.wheels = []; g.scene.traverse(o => { if(/^wheel/i.test(o.name)) p.userData.wheels.push(o); });
+    if(g.animations.length){ p.userData.mx = new T.AnimationMixer(g.scene); p.userData.mx.clipAction(g.animations.find(a=>/fly/i.test(a.name))||g.animations[0]).play(); }
+  }));
+  const clock = new T.Clock();
+  (function loop(){ const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime;
+    if(B.ok){
+      const v = B.mode && B.mode!=="walk" ? B.veh[B.mode] : null;
+      Object.values(B.veh).forEach(o => o.visible = o===v);
+      const fly = B.mode==="dragon"||B.mode==="ufo" ? .6+Math.sin(t*3)*.15 : 0;
+      B.robot.position.y = (v ? v.userData.seat : 0) + fly; if(v){ v.position.y = fly; v.userData.wheels.forEach(w=>w.rotation.x += dt*18); v.userData.mx && v.userData.mx.update(dt); }
+      shadow.scale.setScalar(v ? Math.max(1, v.userData.h*.9) : .7); shadow.material.opacity = .28 - fly*.2;
+      rig.rotation.y += (((B.heading - rig.rotation.y + Math.PI*3) % (Math.PI*2)) - Math.PI) * .15;
+      if(B.mode==="truck" || B.mode==="kart") rig.position.y = Math.abs(Math.sin(t*14))*.05; else rig.position.y = 0;
+      B.mx.update(dt * (B.mode==="walk" ? 1.6 : 1));
+    }
+    R.render(scene, cam3); requestAnimationFrame(loop); })();
+}
+function pose(name){ const a = B.acts[name] || B.acts.Idle; if(!a || a===B.cur) return; a.reset().fadeIn(.2).play(); if(B.cur) B.cur.fadeOut(.2); B.cur = a; }
+function ride(mode){ B.mode = mode; pose(mode==="walk" ? "Walking" : mode==="skate"||mode==="truck" ? "Idle" : mode ? "Sitting" : "Idle"); }
+
+// ================= SOUND (original synth) =================
+const S = {ctx:null, on: localStorage.getItem("road_mute")!=="1"};
+const ac = () => { if(!S.ctx){ try{ S.ctx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(S.ctx && S.ctx.state==="suspended") S.ctx.resume(); return S.on ? S.ctx : null; };
+function tone(f, d, type="triangle", g=.12, t0=0, f2){ const c = ac(); if(!c) return; const o=c.createOscillator(), a=c.createGain(), t=c.currentTime+t0; o.type=type; o.frequency.setValueAtTime(f,t); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+d);
+  a.gain.setValueAtTime(0,t); a.gain.linearRampToValueAtTime(g,t+.01); a.gain.exponentialRampToValueAtTime(.0008,t+d); o.connect(a).connect(c.destination); o.start(t); o.stop(t+d+.05); }
+function noise(d, g=.15, freq=1200, t0=0, sweep){ const c = ac(); if(!c) return; const b=c.createBuffer(1,c.sampleRate*d,c.sampleRate), ch=b.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i]=Math.random()*2-1;
+  const n=c.createBufferSource(), f=c.createBiquadFilter(), a=c.createGain(), t=c.currentTime+t0; n.buffer=b; f.type="bandpass"; f.frequency.setValueAtTime(freq,t); if(sweep) f.frequency.exponentialRampToValueAtTime(sweep,t+d); f.Q.value=.8;
+  a.gain.setValueAtTime(g,t); a.gain.exponentialRampToValueAtTime(.001,t+d); n.connect(f).connect(a).connect(c.destination); n.start(t); }
+const SFX = {
+  fanfare(){ [523,659,784,1047].forEach((f,i)=>tone(f,.25,"square",.07,i*.09)); tone(1047,.7,"triangle",.1,.36); tone(1319,.7,"triangle",.07,.36); },
+  boom(){ tone(120,.6,"sine",.35,0,40); noise(.5,.25,600,0,120); },
+  whoosh(){ noise(.45,.2,400,0,3000); },
+  coins(){ for(let i=0;i<10;i++) tone(1500+Math.random()*900,.12,"square",.035,i*.07); },
+  zap(){ noise(.25,.3,3000,0,500); tone(880,.25,"sawtooth",.06,0,110); },
+  level(){ [392,523,659,784,1047,1319].forEach((f,i)=>tone(f,.18,"square",.06,i*.06)); },
+  glitch(){ for(let i=0;i<6;i++) tone(200+Math.random()*1800,.05,"square",.06,i*.05); noise(.3,.12,2000); },
+  ok(){ tone(660,.12,"triangle",.1); tone(990,.2,"triangle",.1,.08); },
+  bad(){ tone(220,.25,"sawtooth",.08,0,140); },
+  tick(){ tone(1200,.04,"square",.03); }
+};
+
+// ================= CITY CELEBRATIONS =================
+// Each effect: (ctx, f 0..1, W, H, city) on a full-screen canvas; one is drawn at random for every city you pass.
+const COLORS = ["#ff8a3d","#ff4fa3","#ffd166","#7cf3ff","#22c55e","#a78bfa","#ffffff"];
+const parts = []; let fxRun = null;
+function burst(x,y,n,o={}){ for(let i=0;i<n;i++){ const a=(o.a0??0)+Math.random()*(o.spread??Math.PI*2), v=(o.v??6)*(.4+Math.random());
+  parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:o.g??.18,life:1,decay:o.decay??(.008+Math.random()*.01),size:o.size??(4+Math.random()*6),c:o.c||COLORS[Math.floor(Math.random()*COLORS.length)],kind:o.kind||"conf",rot:Math.random()*6,vr:(Math.random()-.5)*.4,drag:o.drag??.985}); } }
+function stepParts(ctx){
+  for(let i=parts.length-1;i>=0;i--){ const p=parts[i]; p.vx*=p.drag; p.vy=p.vy*p.drag+p.g; p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr; p.life-=p.decay; if(p.life<=0){ parts.splice(i,1); continue; }
+    ctx.globalAlpha = Math.min(1, p.life*1.5); ctx.fillStyle = p.c;
+    if(p.kind==="conf"){ ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.scale(1, Math.cos(p.rot*2.3)); ctx.fillRect(-p.size/2,-p.size/4,p.size,p.size/2); ctx.restore(); }
+    else if(p.kind==="spark"){ ctx.globalCompositeOperation="lighter"; ctx.beginPath(); ctx.arc(p.x,p.y,p.size*p.life,0,7); ctx.fill(); ctx.globalCompositeOperation="source-over"; }
+    else if(p.kind==="px"){ ctx.fillRect(Math.round(p.x/6)*6, Math.round(p.y/6)*6, p.size, p.size); }
+    else if(p.kind==="coin"){ ctx.save(); ctx.translate(p.x,p.y); const sx=Math.abs(Math.cos(p.rot*1.5)); ctx.scale(Math.max(.15,sx),1); ctx.beginPath(); ctx.arc(0,0,p.size,0,7); ctx.fillStyle="#f5b81c"; ctx.fill(); ctx.lineWidth=2.5; ctx.strokeStyle="#ffe58a"; ctx.stroke(); ctx.fillStyle="#c8860a"; ctx.font=`${p.size}px Anton`; ctx.textAlign="center"; ctx.textBaseline="middle"; if(sx>.4) ctx.fillText("$",0,1); ctx.restore(); }
+    else if(p.kind==="star"){ ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); star(ctx,p.size); ctx.restore(); } }
+  ctx.globalAlpha = 1;
+}
+function star(ctx,r){ ctx.beginPath(); for(let i=0;i<10;i++){ const a=i*Math.PI/5-Math.PI/2, rr=i%2?r*.45:r; ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr); } ctx.closePath(); ctx.fill(); }
+const back = f => 1 + 2.70158*Math.pow(f-1,3) + 1.70158*Math.pow(f-1,2); // overshoot
+function title(ctx, W, H, f, top, main, o={}){ // big slammed title, used by every effect
+  const inF = clamp(f/.18,0,1), outF = clamp((f-.82)/.18,0,1), s = (o.zoom ? 2.4-1.4*back(inF) : back(inF)) * (1 - outF*.3), a = 1-outF;
+  const size = Math.min(W*.13, 64); ctx.save(); ctx.translate(W/2, H*(o.y??.36)); ctx.scale(s,s); ctx.globalAlpha = a; ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.font = `900 ${size*.28}px Inter`; ctx.fillStyle = o.sub || "#ffd166"; ctx.fillText(top, 0, -size*.78);
+  ctx.font = `${size}px Anton`; ctx.lineWidth = size*.16; ctx.strokeStyle = "#0b1020"; ctx.lineJoin="round";
+  const lines = wrap(ctx, main, W*.86/Math.max(.3,s)); lines.forEach((ln,i)=>{ const y=(i-(lines.length-1)/2)*size*1.02;
+    if(o.rgb){ ctx.globalCompositeOperation="lighter"; ctx.fillStyle="#ff2a6d"; ctx.fillText(ln,-o.rgb,y); ctx.fillStyle="#05d9e8"; ctx.fillText(ln,o.rgb,y); ctx.globalCompositeOperation="source-over"; }
+    ctx.strokeText(ln,0,y); ctx.shadowColor = o.color||"#ffb347"; ctx.shadowBlur = size*.45; const gr = ctx.createLinearGradient(0,y-size/2,0,y+size/2); gr.addColorStop(0,"#ffffff"); gr.addColorStop(1,o.color||"#ffe08a"); ctx.fillStyle=gr; ctx.fillText(ln,0,y); ctx.shadowBlur = 0; });
+  ctx.restore();
+}
+function wrap(ctx, text, max){ const w=text.toUpperCase().split(" "), out=[]; let l=""; for(const x of w){ const t=l?l+" "+x:x; if(ctx.measureText(t).width>max && l){ out.push(l); l=x; } else l=t; } out.push(l); return out; }
+function rays(ctx,W,H,f,col,n=14){ ctx.save(); ctx.translate(W/2,H*.36); ctx.rotate(f*1.2); ctx.globalAlpha=.22*Math.sin(Math.PI*f); ctx.fillStyle=col; for(let i=0;i<n;i++){ ctx.rotate(Math.PI*2/n); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-40,-Math.max(W,H)); ctx.lineTo(40,-Math.max(W,H)); ctx.fill(); } ctx.restore(); }
+function flash(ctx,W,H,f,col="#fff",peak=.06,len=.12){ const a = f<peak ? f/peak : Math.max(0,1-(f-peak)/len); if(a>0){ ctx.globalAlpha=a*.7; ctx.fillStyle=col; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1; } }
+const EFFECTS = [
+  {name:"confetti", dur:2600, start(W,H){ SFX.fanfare(); SFX.boom(); burst(0,H*.85,90,{a0:-Math.PI/2.2,spread:.7,v:16,g:.22}); burst(W,H*.85,90,{a0:-Math.PI+Math.PI/2.2-.7,spread:.7,v:16,g:.22}); },
+   draw(c,f,W,H,city){ flash(c,W,H,f); rays(c,W,H,f,"#ffd166"); if(Math.abs(f-.3)<.01) burst(W/2,-10,60,{a0:Math.PI/2-.6,spread:1.2,v:5,g:.12}); title(c,W,H,f,"CITY REACHED",city.name); }},
+  {name:"fireworks", dur:3000, start(){ SFX.whoosh(); setTimeout(SFX.boom,450); setTimeout(SFX.boom,900); setTimeout(SFX.boom,1300); },
+   draw(c,f,W,H,city){ c.fillStyle=`rgba(5,6,20,${.55*Math.sin(Math.PI*Math.min(1,f*1.2))})`; c.fillRect(0,0,W,H);
+     [[.15,.25],[.3,.7],[.45,.45],[.6,.2],[.72,.8]].forEach(([t0,x],i)=>{ if(f>t0 && !this["b"+i]){ this["b"+i]=1; const col=COLORS[i%6]; burst(W*x,H*(.18+.12*(i%3)),110,{kind:"spark",v:7,g:.07,c:col,size:3,decay:.012,drag:.97}); } });
+     title(c,W,H,f,"WELCOME TO",city.name,{color:"#ffb3d9",sub:"#7cf3ff"}); }, reset(){ for(let i=0;i<5;i++) delete this["b"+i]; }},
+  {name:"shockwave", dur:2400, start(W,H){ SFX.boom(); SFX.whoosh(); burst(W/2,H*.36,70,{kind:"spark",v:12,g:0,size:4,decay:.02}); },
+   draw(c,f,W,H,city){ flash(c,W,H,f,"#fff",.04,.1); for(let k=0;k<3;k++){ const ff = clamp(f*1.6-k*.12,0,1); if(ff<=0||ff>=1) continue; c.beginPath(); c.arc(W/2,H*.36,ff*Math.max(W,H)*.9,0,7); c.lineWidth=(1-ff)*28; c.strokeStyle=k%2?"#7cf3ff":"#ff4fa3"; c.globalAlpha=1-ff; c.stroke(); c.globalAlpha=1; }
+     title(c,W,H,f,"CHECKPOINT",city.name,{zoom:true,rgb:6*(1-clamp(f*3,0,1))}); }},
+  {name:"coins", dur:2800, start(W){ SFX.coins(); for(let i=0;i<70;i++) setTimeout(()=>burst(Math.random()*W,-20,1,{kind:"coin",a0:Math.PI/2,spread:.3,v:3,g:.25,size:10+Math.random()*7,decay:.006,drag:.995}), i*25); },
+   draw(c,f,W,H,city){ rays(c,W,H,f,"#ffd166",18); title(c,W,H,f,"JACKPOT CITY",city.name,{color:"#ffc93c"}); const n = Math.round(ease(clamp(f/.6,0,1))*city.km);
+     c.save(); c.globalAlpha = Math.min(1,f*4)*(1-clamp((f-.85)/.15,0,1)); c.font=`${Math.min(W*.08,38)}px Anton`; c.textAlign="center"; c.lineWidth=6; c.strokeStyle="#0b1020"; c.strokeText(`${n} KM`,W/2,H*.56); c.fillStyle="#ffd166"; c.fillText(`${n} KM`,W/2,H*.56); c.restore(); }},
+  {name:"levelup", dur:2600, start(W,H){ SFX.level(); burst(W/2,H*.36,40,{kind:"star",v:9,g:.15,size:9,decay:.012}); },
+   draw(c,f,W,H,city){ rays(c,W,H,f,"#a78bfa",12); const sl = ease(clamp(f/.2,0,1))*(1-ease(clamp((f-.82)/.18,0,1)));
+     c.save(); c.translate(W/2,H*.36); c.rotate(-.05); c.globalAlpha=sl; c.fillStyle="#7c3aed"; c.fillRect(-W*sl/2-20,-48,W*sl+40,96); c.fillStyle="#a78bfa"; c.fillRect(-W*sl/2-20,-48,W*sl+40,8); c.restore();
+     title(c,W,H,f,"LEVEL UP",city.name,{color:"#d9c8ff",sub:"#fff"}); }},
+  {name:"glitch", dur:2300, start(){ SFX.glitch(); },
+   draw(c,f,W,H,city){ const g = f<.25 || (f>.5&&f<.56);
+     if(g){ for(let i=0;i<7;i++){ const y=Math.random()*H, h=6+Math.random()*30; c.drawImage(map, 0, y*DPR, W*DPR, h*DPR, (Math.random()-.5)*40, y, W, h); } }
+     c.fillStyle="rgba(0,0,0,.18)"; for(let y=0;y<H;y+=4) c.fillRect(0,y,W,1.5);
+     title(c,W,H,f,"// ENTERING ZONE",city.name,{rgb: g?10:3, color:"#7cf3ff", sub:"#ff4fa3"}); }},
+  {name:"pixels", dur:2500, start(W,H){ SFX.zap(); SFX.coins(); burst(W/2,H*.4,160,{kind:"px",v:11,g:.2,size:6,decay:.01,drag:.98}); },
+   draw(c,f,W,H,city){ flash(c,W,H,f,"#ffd166",.05,.15); c.save(); c.imageSmoothingEnabled=false; c.restore(); title(c,W,H,f,"★ STAGE CLEAR ★",city.name,{color:"#22c55e"}); }},
+  {name:"lightning", dur:2400, start(W,H){ SFX.zap(); setTimeout(SFX.boom,120); burst(W/2,H*.62,60,{kind:"spark",v:8,g:.1,c:"#cfe8ff",size:3}); },
+   draw(c,f,W,H,city){ if(f<.3 && Math.random()<.6){ flash(c,W,H,.06,"#cfe8ff"); c.save(); c.strokeStyle="#fff"; c.shadowColor="#7cf3ff"; c.shadowBlur=24; c.lineWidth=4; c.beginPath(); let x=W*(.35+Math.random()*.3), y=0; c.moveTo(x,y); while(y<H*.62){ x+= (Math.random()-.5)*60; y+=20+Math.random()*30; c.lineTo(x,y); } c.stroke(); c.restore(); }
+     title(c,W,H,f,"POWERED UP",city.name,{color:"#bfe6ff",sub:"#7cf3ff"}); }}
+];
+let lastFx = -1;
+function celebrate(city){
+  if(reduce){ SFX.fanfare(); return; }
+  let i; do{ i = Math.floor(Math.random()*EFFECTS.length); } while(i===lastFx && EFFECTS.length>1); lastFx = i;
+  const e = EFFECTS[i]; e.reset && e.reset(); e.start(W,H); fxRun = {e, t0:performance.now(), city};
+  $("stage").classList.remove("shake"); void $("stage").offsetWidth; $("stage").classList.add("shake");
+  navigator.vibrate && navigator.vibrate([30,40,60]);
+}
+function drawFx(){
+  fx.setTransform(DPR,0,0,DPR,0,0); fx.clearRect(0,0,W,H);
+  if(fxRun){ const f = (performance.now()-fxRun.t0)/fxRun.e.dur; if(f>=1) fxRun=null; else fxRun.e.draw.call(fxRun.e, fx, f, W, H, fxRun.city); }
+  stepParts(fx);
+}
+
+// ================= GAME =================
+const TIERS = [["walk","🚶","On foot",1],["skate","🛹","Skateboard",20],["cart","🛒","Shopping cart",50],["kart","🏎️","Go-kart",90],["truck","🛻","Monster truck",140],["dragon","🐉","Dragon",200],["ufo","🛸","UFO",260]];
+const tierOf = km => [...TIERS].reverse().find(t => km >= t[3]) || TIERS[0];
+// shortcut: share of players is estimated from each answer's preset rarity; swap for real counts once answers are collected server-side.
+const pctOf = km => Math.max(.2, 60*Math.exp(-km/55));
+const speedOf = s => s<=5 ? [1.3,"⚡ Lightning ×1.3"] : s<=12 ? [1.15,"💨 Quick ×1.15"] : s>20 ? [.9,"🐌 Slow ×0.9"] : [1,""];
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/&/g,"and").replace(/\bthe\b/g,"").replace(/[^a-z0-9]/g,"");
+function lev(a,b){ const m=[...Array(b.length+1).keys()]; for(let i=1;i<=a.length;i++){ let p=m[0]; m[0]=i; for(let j=1;j<=b.length;j++){ const t=m[j]; m[j]=Math.min(m[j]+1,m[j-1]+1,p+(a[i-1]===b[j-1]?0:1)); p=t; } } return m[b.length]; }
+function match(cat, input){ const x = norm(input); if(!x) return null; let best = null;
+  for(const a of cat.a) for(const k of [norm(a[0]), ...a[2]]){ const d = lev(x,k), ok = d===0 || (k.length>=5 && d<=1) || (k.length>=9 && d<=2); if(ok && (!best || d<best.d)) best = {a, d}; }
+  return best && best.a; }
+function todayCats(CATS, DAYS){ // the same 8 categories World Run uses today
+  const today = dk(new Date());
+  if(DAYS[today]) return DAYS[today].map(id=>CATS.find(c=>c.id===id)).filter(Boolean);
+  const pool = CATS.filter(c=>c.from<=today), n = Math.max(1, Math.floor(pool.length/8)), r = rng(Math.floor(DAY/n)*7919+13);
+  return pool.map(c=>[r(),c]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).slice((DAY%n)*8, (DAY%n)*8+8);
+}
+async function loadCats(){
+  // shortcut: lifts World Run's data block out of index.html so there is one copy; move it to data.js when both games settle.
+  const src = await fetch("index.html").then(r=>r.text());
+  const a = src.indexOf("\nconst S = {top10"), b = src.indexOf("\n", src.indexOf("\nconst DAYS")+1);
+  return new Function(src.slice(a,b) + "\nreturn {CATS, DAYS};")();
+}
+
+let cats = [], st = {i:0, km:0, log:[]}, timer = null;
+const tiersHTML = on => `<div class="tiers">${TIERS.map(t=>`<span class="tier${t[0]===on?" on":""}"><i>${t[1]}</i>${t[2]}</span>`).join("")}</div>`;
+function ask(){
+  const c = cats[st.i]; if(!c) return finish();
+  ride(null); pose("Idle");
+  $("card").innerHTML = `<div class="meta"><span>Category ${st.i+1}/8</span><button class="skip" id="skip">Skip</button></div>
+    <h2 class="q">${c.t}</h2><p class="hint">📺 The answers are hidden in our Short: ${c.s}</p>
+    <div class="bar"><span id="phase">Read the question… typing opens in <b id="cnt">${READ}</b></span><span>Rarer answer = faster ride</span></div>
+    <div class="time"><i id="tbar"></i></div>
+    <form id="f" autocomplete="off"><input id="ans" placeholder="Read the question…" disabled aria-label="Your answer" enterkeyhint="go"><button class="go" id="send" disabled>GO</button></form>
+    <p id="retry" class="bad" style="margin:8px 0 0;font-weight:700;display:none" aria-live="polite"></p>${tiersHTML()}`;
+  $("skip").onclick = () => answer("", 0);
+  const t0 = performance.now(); let lastS = READ;
+  clearInterval(timer);
+  timer = setInterval(() => {
+    const s = (performance.now()-t0)/1000;
+    if(s < READ){ const n = Math.ceil(READ-s); if(n!==lastS){ lastS=n; SFX.tick(); } $("cnt").textContent = n; return; }
+    const used = s - READ;
+    if($("ans").disabled){ $("ans").disabled = false; $("send").disabled = false; $("ans").placeholder = "Type one answer…"; $("ans").focus(); $("phase").innerHTML = `Time left: <b id="cnt"></b>`; }
+    $("cnt").textContent = Math.max(0, Math.ceil(TIME-used)) + " s";
+    $("tbar").style.transform = `scaleX(${Math.max(0, 1-used/TIME)})`;
+    if(used >= TIME) answer("", TIME);
+  }, 100);
+  let tries = 0; // one wrong answer gets a second chance, the second one is roadworks
+  $("f").onsubmit = e => { e.preventDefault(); const v = $("ans").value.trim(); if(!v) return;
+    if(!match(c, v) && tries++ === 0){ SFX.bad(); pose("No"); $("retry").style.display = "block"; $("retry").textContent = `❌ “${v}” isn't on the list. One more try!`; $("ans").value = ""; $("ans").focus(); return; }
+    answer(v, (performance.now()-t0)/1000 - READ); };
+}
+function answer(input, secs){
+  clearInterval(timer);
+  const c = cats[st.i], hit = input ? match(c, input) : null, card = $("card");
+  card.querySelector("form").remove(); card.querySelector(".skip").remove(); $("retry").remove();
+  if(!hit){
+    st.log.push({c, input, km:0}); SFX.bad(); pose("No");
+    card.insertAdjacentHTML("beforeend", `<div class="res"><h2 class="bad">🚧 ROADWORKS</h2><p style="margin:4px 0 0">${input ? `“${esc(input)}” isn't on the list.` : "No answer."} You stay where you are this turn.</p></div>`);
+    return setTimeout(next, 2600);
+  }
+  const base = hit[1], [mul, label] = speedOf(secs), km = Math.round(base*mul), t = tierOf(base), pct = pctOf(base);
+  st.log.push({c, input, name:hit[0], km, base}); SFX.ok(); pose("Jump");
+  card.querySelector(".tiers").outerHTML = tiersHTML(t[0]);
+  card.insertAdjacentHTML("beforeend", `<div class="res"><h2 class="ok">${hit[0]} · +${km} km</h2>
+    <div class="pct"><span>${pct<1 ? "<1" : Math.round(pct)}% of players said this</span><span class="meter"><i id="meter"></i></span></div>
+    <p style="margin:4px 0 0">${t[1]} ${t[2]}${label ? " · "+label : ""}</p></div>`);
+  requestAnimationFrame(()=>{ const m=$("meter"); if(m) m.style.width = Math.min(100, pct*1.6)+"%"; });
+  setTimeout(() => travel(st.km, Math.min(GOAL, st.km+km), t[0], () => setTimeout(next, 700)), 650);
+  st.km = Math.min(GOAL, st.km+km);
+}
+function travel(from, to, mode, done){
+  ride(mode); moving = true;
+  const t0 = performance.now(), dur = clamp(1400 + (to-from)*10, 1600, 4200);
+  let pauseUntil = 0, pausedTotal = 0; // the ride stops for each city party, then carries on
+  (function step(now){
+    if(now < pauseUntil){ requestAnimationFrame(step); return; }
+    const f = Math.min(1, (now - t0 - pausedTotal)/dur), e = mode==="walk" ? f : ease(f);
+    const k = from + (to-from)*e, [ax,ay] = at(k), [bx,by] = at(Math.min(GOAL,k+3));
+    if(Math.hypot(bx-ax,by-ay)>.2) B.heading = Math.atan2(bx-ax, by-ay);
+    kmNow = k;
+    const city = CITIES[reached+1];
+    if(city && kmNow >= city.km-.01){ reached++; celebrate(city); pausedTotal += 1500; pauseUntil = now + 1500; pose("Jump"); setTimeout(()=>ride(mode), 1400); if(reached===CITIES.length-1){ moving=false; ride(null); pose("Dance"); return done(); } }
+    if(f<1) requestAnimationFrame(step); else { moving = false; ride(null); pose("Idle"); done(); }
+  })(t0);
+}
+function next(){ st.i++; st.km >= GOAL ? finish() : ask(); }
+const esc = s => s.replace(/[&<>"]/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+function finish(){
+  const sq = st.log.map(l => l.km ? "🟧" : "⬛").join(""), made = st.km >= GOAL, city = [...CITIES].reverse().find(c => c.km <= st.km);
+  pose(made ? "Dance" : "Wave"); if(made) setTimeout(()=>celebrate({name:TH.goal, km:GOAL}), 300);
+  $("card").innerHTML = `<div class="end"><p class="meta" style="justify-content:center">${TH.title} · your road trip</p><div class="big">${Math.round(st.km)} KM</div>
+    <p style="margin:2px 0">${made ? `You made it to ${TH.goal}! 🏆` : `You got as far as ${city.name}.`}</p><div class="grid">${sq}</div>
+    <div class="btns"><button id="copy">COPY MY TRIP</button><a href="index.html">ALL GAMES</a></div>
+    <div class="list">${st.log.slice().sort((a,b)=>(b.base||0)-(a.base||0)).map(l=>`<div>${l.km?"✔":"✘"} ${l.name||"no answer"}${l.km?` · +${l.km} km`:""}<small>${l.c.t} · rarest picks: ${l.c.a.slice().sort((x,y)=>y[1]-x[1]).slice(0,3).map(x=>x[0]).join(", ")}</small></div>`).join("")}</div></div>`;
+  $("copy").onclick = () => navigator.clipboard && navigator.clipboard.writeText(`Road Trip · ${TH.title} · ${dk(new Date())}\n${Math.round(st.km)}/${GOAL} km ${sq}\n${location.href}`).then(()=>$("copy").textContent="COPIED ✓");
+}
+
+// ================= START =================
+$("snd").textContent = S.on ? "🔊" : "🔇";
+$("snd").onclick = () => { S.on = !S.on; localStorage.setItem("road_mute", S.on?"0":"1"); $("snd").textContent = S.on ? "🔊" : "🔇"; };
+$("world").textContent = TH.title;
+resize(); paintTerrain(); initBot();
+(function frame(now){ drawMap(now/1000); drawFx(); requestAnimationFrame(frame); })(performance.now());
+loadCats().then(({CATS, DAYS}) => {
+  cats = todayCats(CATS, DAYS);
+  $("card").innerHTML = `<p class="meta">${new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})} · new world every day</p>
+    <h2 class="q">${TH.title}: ${CITIES[0].name} → ${TH.goal}</h2>
+    <p style="margin:4px 0 8px;color:var(--mute)">8 categories, one answer each. The rarer your answer, the cooler the ride. Answer fast for a speed bonus. Wrong answer = roadworks, you stay put. Every city you pass is a party.</p>
+    ${tiersHTML()}<div class="btns"><button class="go" id="start">START THE TRIP →</button></div>`;
+  $("start").onclick = () => { ac(); SFX.ok(); ask(); };
+}).catch(e => { console.error(e); $("card").innerHTML = `<p class="meta">Couldn't load today's categories. Check your connection and refresh.</p>`; });
+}
+</script>
+</body>
+</html>
