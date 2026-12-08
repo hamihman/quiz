@@ -1,0 +1,2 @@
+3D vehicles in models/ (skate, cart, kart, truck, ufo) are CC0 1.0 by Kenney (https://kenney.nl).
+The hero and the dragon are built in code.
