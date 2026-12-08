@@ -26,6 +26,8 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 .lbl.city.got b{background:var(--acc);border-color:#fff}
 .lbl.city small{display:block;font:800 10px Inter,sans-serif;color:#ffd166;text-shadow:0 1px 3px #000,0 0 2px #000}
 .lbl.goal b{font-size:19px;background:linear-gradient(#ffe08a,#ff8a3d);color:#0b1020}
+.lbl.mark b{display:block;font:400 13px Anton,sans-serif;letter-spacing:.03em;color:#0b1020;background:linear-gradient(#fff3b0,#ffd166);padding:2px 8px;border-radius:7px;box-shadow:0 3px 10px #0006}
+.toast.mark b{color:#ffd166;font-size:clamp(30px,9vw,50px)}
 .lbl.vil{font:800 10px Inter,sans-serif;letter-spacing:.05em;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000}
 .cambtn{position:absolute;right:12px;bottom:64px;z-index:7;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff22;background:#090c16d0;font-size:18px}
 #cut{z-index:4;opacity:0;transition:opacity .25s;pointer-events:none}
@@ -149,20 +151,35 @@ const THEMES = [
   {id:"desert", title:"OPERATION DUST", ground:["#e6b873","#d9a45c","#cf9650"], water:"#3aa6b9", road:"#5b3b22", curb:"#f3e2c0", line:"#ffe9b0", accent:"#ff8a3d",
    names:["Bombsite Bazaar","Long Doors","Catwalk Canyon","Mirage Oasis","Dust Market","Tunnel Town","Inferno Heights","Sniper's Nest","Defuse Junction","Smoke Valley","Clutch City"], goal:"Champions Arena",
    clusters:["cactus","cactus","rock","ruin","crate"], house:"house",
-   villages:["Rush B Ranch","Flashbang Farm","Eco Round Oasis","Camper's Corner","Wallbang Well"]},
+   villages:["Rush B Ranch","Flashbang Farm","Eco Round Oasis","Camper's Corner","Wallbang Well"],
+   marks:[["🗿","Statue of the Silver Legend","statue","RANK: SILVER FOREVER","comedy1"],["📦","Legendary Knife Crate","loot","0.01% DROP... IT'S A STICKER","granny"],["🎯","Sniper Tower","tower","ONE TAP. ONE KILOMETER.","boing"],["🎡","Bazaar Ferris Wheel","wheel","ECO ROUND RIDE: $0","money"]]},
   {id:"frost", title:"THE FROZEN REALM", ground:["#eef4fb","#e1ebf6","#cfdcec"], water:"#9fd0f5", road:"#6b5a4a", curb:"#ffffff", line:"#ffffff", accent:"#5aa9ff",
    names:["Frostfang Hold","Dragon's Rest","Wolf Peak","Shout Mountain","Mead Hall","Ice Cave Crossing","Raven Watch","Arrow-to-the-Knee Inn","Giant's Camp","Frozen Falls","Northgate"], goal:"Sky Throne",
    clusters:["pine","pine","pine","mountain","rock"], house:"cabin",
-   villages:["Sweetroll Hamlet","Cheese Wheel Hill","Mudcrab Cove","Snowball Fort","Frozen Toes"]},
+   villages:["Sweetroll Hamlet","Cheese Wheel Hill","Mudcrab Cove","Snowball Fort","Frozen Toes"],
+   marks:[["🗿","Statue of the Shouting Guy","statue","FUS RO... NAH","comedy2"],["🧀","Cheese Wheel Vault","loot","INFINITE CHEESE GLITCH","jackpot"],["🏹","Wolf Watchtower","tower","AN ARROW? NOT TODAY","boing"],["🎡","Frozen Ferris Wheel","wheel","THIS RIDE IS 99% BUGS","comedy1"]]},
   {id:"neon", title:"NEON COAST", ground:["#3f9a5e","#368a53","#2f7a49"], water:"#1fb6d9", road:"#262335", curb:"#ff4fa3", line:"#ffd166", accent:"#ff4fa3",
    names:["Palm Pier","Heist Harbor","Sunset Strip","Airboat Bayou","Neon Beach","Gator Swamp","Wanted Level Five","Getaway Bridge","Ocean Boulevard","Chopper Pad","Casino Row"], goal:"Mansion Hill",
    clusters:["palm","palm","palm","car","pool"], house:"tower",
-   villages:["Tax Fraud Bay","Getaway Gas Station","Flamingo Motel","Speed Trap Corner","Jet Ski Jetty"]}
+   villages:["Tax Fraud Bay","Getaway Gas Station","Flamingo Motel","Speed Trap Corner","Jet Ski Jetty"],
+   marks:[["🗿","Statue of the Getaway Driver","statue","WANTED: ★★★★★","german"],["💰","Casino Vault","loot","HEIST COMPLETE","money"],["🎡","Pier Ferris Wheel","wheel","WASTED... JK","comedy2"],["📡","Radio Tower","tower","MISSION PASSED! RESPECT +","tiki"]]},
+  {id:"island", look:"neon", night:false, title:"STORM ISLAND", ground:["#7cc46a","#6fb65e","#62a853"], water:"#2bb3e0", road:"#4a4a52", curb:"#ffffff", line:"#ffd166", accent:"#9b5cff", sky:0xa8dcff,
+   pal:[0xf2e6d0,0xd8e8f0,0xf0c8a0,0xc8d8b0], cutSky:0x9fd4ff,
+   names:["Drop Zone","Loot Lake","Hot Drop Hills","Storm Edge","Bush Camper Bay","Medkit Meadow","Supply Drop Ridge","Third Party Park","Zone Wall","Final Circle Falls","Sniper Peak"], goal:"Last Squad Standing",
+   clusters:["pine","pine","rock","crate","car"], house:"cabin",
+   villages:["Drop Spot Dock","Shield Potion Pond","Bush Bay","Loot Goblin Cove","Hot Drop Huts"],
+   marks:[["🗿","Statue of the Default Skin","statue","DEFAULT SKIN, MAX AURA","comedy1"],["🎁","Legendary Supply Drop","loot","GOLDEN... SPOON?","jackpot"],["🎯","Sniper Tower","tower","NO-SCOPE FROM THE SKY","boing"],["🎡","Storm Ferris Wheel","wheel","THE STORM IS CLOSING IN","comedy2"]]},
+  {id:"mars", look:"desert", title:"RED PLANET", ground:["#c4573a","#b34a30","#a64028"], water:"#ff6a1f", road:"#3a2a2a", curb:"#ffd2b0", line:"#ffd166", accent:"#39e6ff", sky:0xf3a77a, hemi:0x7a3020,
+   rim:"#4a1f14", rock:"#8a3a26", pal:[0xd9c7b8,0xbfb0a5,0xe8ddd0,0x9a8a80], cutSky:0xf0a070,
+   names:["Crash Site","Crater City","Rover Depot","Oxygen Farm","Alien Ruins","Dust Storm Pass","Moon Base Alpha","Red Dune","Low Gravity Gym","Ice Mine","Signal Hill"], goal:"Launch Pad",
+   clusters:["rock","rock","crystal","crystal","crate"], house:"house",
+   villages:["Space Potato Farm","Lost Rover Camp","Zero-G Cafe","Martian Car Wash","Antenna Village"],
+   marks:[["🧑‍🚀","Statue of the First Astronaut","statue","ONE SMALL STEP, ONE BIG LAG","comedy1"],["👽","Alien Loot Pod","loot","IT'S FREE REAL ESTATE","money"],["📡","Deep Space Dish","dish","SIGNAL LOST. SKILL ISSUE.","boing"],["🚀","Rover Garage Tower","tower","HOUSTON, WE HAVE A NOOB","comedy2"]]}
 ];
 const VILLAGE_POOL = ["Noobtown","Lag Valley","AFK Village","Ping 999","Patch Notes Pass","Loot Box Lane","NPC Hamlet","Touch Grass Meadow","Skill Issue Springs","Respawn Ranch","Tutorial Island","Side Quest Hollow","Low FPS Falls","Rage Quit Ridge","Tryhard Town","Potato PC Plains","Buffering Bay","Checkpoint Cove"];
 const R0 = rng(DAY*2654435761 % 4294967296 || 7);
-const TH = THEMES[DAY % THEMES.length];
-const WW = 1000, WH = 2400, CITY_KM = [0,170,340,510,680,850,1020,1200], XMAX = TH.id==="neon" ? 640 : 760;
+const TH = THEMES.find(t => t.id === new URLSearchParams(location.search).get("world")) || THEMES[DAY % THEMES.length], LOOK = TH.look || TH.id; // newer worlds reuse a base look (terrain, water, street)
+const WW = 1000, WH = 2400, CITY_KM = [0,170,340,510,680,850,1020,1200], XMAX = LOOK==="neon" ? 640 : 760;
 const names = shuffle(TH.names, R0);
 const CITIES = CITY_KM.map((km,i) => { const last = i===CITY_KM.length-1, side = i%2 ? 1 : -1;
   return {km, name: i===0 ? "Spawn Point" : last ? TH.goal : names[i-1], x: i===0||last ? 470 : clamp(470 + side*(120+R0()*140), 200, XMAX), y: WH - 170 - (WH-340)*(km/GOAL)}; });
@@ -184,14 +201,16 @@ for(let i=0;i<CITIES.length-1;i++) for(const f of [.36,.7]){
   const km = Math.round(CITY_KM[i]+(CITY_KM[i+1]-CITY_KM[i])*f), p = ROUTE[km], q = ROUTE[Math.min(GOAL,km+4)], L = Math.hypot(q[0]-p[0], q[1]-p[1])||1, side = VILLAGES.length%2 ? 1 : -1;
   VILLAGES.push({km, name: VNAMES[VILLAGES.length % VNAMES.length], x: p[0]-(q[1]-p[1])/L*48*side, y: p[1]+(q[0]-p[0])/L*48*side});
 }
+// famous places: 3 of today's villages become a landmark with its own meme moment
+shuffle(TH.marks, R0).slice(0,3).forEach(([icon,name,kind,meme,sfx],j) => { const v = VILLAGES[2+j*4]; Object.assign(v, {name, mark:{icon,kind,meme,sfx}}); });
 
 // water: a coastline for the neon world, a few lakes or oases elsewhere
 const coastX = y => 830 + Math.sin(y/170)*34 + Math.sin(y/53)*9;
 const LAKES = [];
-{ const r = rng(DAY*31+5), n = TH.id==="frost" ? 4 : TH.id==="desert" ? 3 : 0;
-  for(let i=0;i<120 && LAKES.length<n;i++){ const x = 90+r()*820, y = 160+r()*(WH-320), rr = TH.id==="desert" ? 36+r()*26 : 70+r()*60;
+{ const r = rng(DAY*31+5), n = LOOK==="frost" ? 4 : LOOK==="desert" ? 3 : 0;
+  for(let i=0;i<120 && LAKES.length<n;i++){ const x = 90+r()*820, y = 160+r()*(WH-320), rr = LOOK==="desert" ? 36+r()*26 : 70+r()*60;
     if(roadDist(x,y) > rr+80 && CITIES.every(c=>Math.hypot(c.x-x,c.y-y) > rr+130) && LAKES.every(l=>Math.hypot(l[0]-x,l[1]-y) > l[2]+rr+80)) LAKES.push([x,y,rr]); } }
-const inWater = (x,y,pad=0) => (TH.id==="neon" && x > coastX(y)-pad) || LAKES.some(([lx,ly,lr]) => Math.hypot(x-lx,(y-ly)/.7) < lr+pad);
+const inWater = (x,y,pad=0) => (LOOK==="neon" && x > coastX(y)-pad) || LAKES.some(([lx,ly,lr]) => Math.hypot(x-lx,(y-ly)/.7) < lr+pad);
 
 // ---- ground texture, painted once (colours, grain, beaches, lake rims); everything else is real 3D ----
 const TS = 1.6, terrain = document.createElement("canvas"); terrain.width = WW*TS; terrain.height = WH*TS;
@@ -200,9 +219,9 @@ function paintTerrain(){
   g.fillStyle = TH.ground[0]; g.fillRect(0,0,WW,WH);
   for(let i=0;i<46;i++){ const x=r()*WW, y=r()*WH, s=140+r()*240, c = TH.ground[1+(i%2)], gr = g.createRadialGradient(x,y,0,x,y,s); gr.addColorStop(0,c+"cc"); gr.addColorStop(1,c+"00"); g.fillStyle=gr; g.fillRect(x-s,y-s,s*2,s*2); }
   for(let i=0;i<5000;i++){ g.fillStyle = i%2 ? "#ffffff12" : "#00000012"; g.fillRect(r()*WW, r()*WH, 2, 2); }
-  if(TH.id==="neon"){ const coast = dx => { g.beginPath(); g.moveTo(WW+60,0); for(let y=0;y<=WH;y+=10) g.lineTo(coastX(y)+dx,y); g.lineTo(WW+60,WH); g.closePath(); };
+  if(LOOK==="neon"){ const coast = dx => { g.beginPath(); g.moveTo(WW+60,0); for(let y=0;y<=WH;y+=10) g.lineTo(coastX(y)+dx,y); g.lineTo(WW+60,WH); g.closePath(); };
     coast(-30); g.fillStyle="#f3dca0"; g.fill(); coast(14); g.fillStyle=TH.water; g.fill(); }
-  LAKES.forEach(([x,y,rr]) => { g.fillStyle = TH.id==="desert" ? "#7fb96a" : "#ffffff"; g.beginPath(); g.ellipse(x,y,rr+16,(rr+16)*.7,0,0,7); g.fill(); g.fillStyle = TH.water; g.beginPath(); g.ellipse(x,y,rr,rr*.7,0,0,7); g.fill(); });
+  LAKES.forEach(([x,y,rr]) => { g.fillStyle = TH.rim || (LOOK==="desert" ? "#7fb96a" : "#ffffff"); g.beginPath(); g.ellipse(x,y,rr+16,(rr+16)*.7,0,0,7); g.fill(); g.fillStyle = TH.water; g.beginPath(); g.ellipse(x,y,rr,rr*.7,0,0,7); g.fill(); });
   // a soft worn verge along the road
   g.lineCap = g.lineJoin = "round"; g.beginPath(); ROUTE.forEach((p,k)=> k ? g.lineTo(p[0],p[1]) : g.moveTo(p[0],p[1])); g.strokeStyle = shade(TH.ground[2], -.08); g.globalAlpha = .5; g.lineWidth = 46; g.stroke(); g.globalAlpha = 1;
 }
@@ -214,10 +233,10 @@ function heightAt(x, y){
   const out = x<0 || x>WW || y<0 || y>WH, rd = out ? 999 : roadDist(x,y);
   let m = ss((rd-40)/110); for(const c of CITIES) m = Math.min(m, ss((Math.hypot(c.x-x,c.y-y)-90)/120));
   const n = Math.sin(x*.012+HP[0])*Math.sin(y*.009+HP[1]) + .6*Math.sin(x*.027+y*.019+HP[2]) + .3*Math.sin(x*.06-y*.05+HP[3]);
-  let h = Math.max(0, n) * ({frost:7, desert:3.5, neon:2.6})[TH.id] * m;
-  if(TH.id==="frost"){ const e = clamp(1 - Math.min(x, WW-x)/190, 0, 1.4); h += e*e*20*m; }
-  if(TH.id==="desert"){ const e = clamp(1 - Math.min(x, WW-x)/150, 0, 1.4); h += e*e*9*m; }
-  if(TH.id==="neon"){ const d = coastX(y) - x; if(d < 30) h = Math.min(h, -1.8*ss((30-d)/50)); }
+  let h = Math.max(0, n) * ({frost:7, desert:3.5, neon:2.6})[LOOK] * m;
+  if(LOOK==="frost"){ const e = clamp(1 - Math.min(x, WW-x)/190, 0, 1.4); h += e*e*20*m; }
+  if(LOOK==="desert"){ const e = clamp(1 - Math.min(x, WW-x)/150, 0, 1.4); h += e*e*9*m; }
+  if(LOOK==="neon"){ const d = coastX(y) - x; if(d < 30) h = Math.min(h, -1.8*ss((30-d)/50)); }
   for(const [lx,ly,lr] of LAKES){ const e = Math.hypot(x-lx,(y-ly)/.7) - lr; if(e < 25) h = Math.min(h, -1.5*ss((25-e)/40)); }
   return h;
 }
@@ -236,9 +255,9 @@ function initWorld(){
   const T = THREE, R = G3.R = new T.WebGLRenderer({canvas:map, antialias:true});
   R.setPixelRatio(Math.min(2, devicePixelRatio||1)); R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
-  const s = G3.scene = new T.Scene(), sky = new T.Color({desert:0xf6d7a2, frost:0xdbe9f7, neon:0x8fd3ff}[TH.id]);
+  const s = G3.scene = new T.Scene(), sky = new T.Color(TH.sky ?? {desert:0xf6d7a2, frost:0xdbe9f7, neon:0x8fd3ff}[LOOK]);
   s.background = sky; s.fog = new T.Fog(sky, 40, 140);
-  s.add(new T.HemisphereLight(0xffffff, {desert:0xb08050, frost:0x8899bb, neon:0x447755}[TH.id], .5));
+  s.add(new T.HemisphereLight(0xffffff, TH.hemi ?? {desert:0xb08050, frost:0x8899bb, neon:0x447755}[LOOK], .5));
   const sun = G3.sun = new T.DirectionalLight(0xfff2dd, .95); sun.castShadow = true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias = -.0006; s.add(sun); s.add(sun.target);
   const cam = G3.cam = new T.PerspectiveCamera(45, 1, .5, 1500);
   // terrain: one displaced plane that runs past the map edges, the painted texture on top
@@ -272,7 +291,8 @@ function initWorld(){
   G3.beacon = new T.Mesh(new T.CylinderGeometry(.5,.5,60,12,1,true), new T.MeshBasicMaterial({color:hex(TH.accent), transparent:true, opacity:.22, depthWrite:false})); s.add(G3.beacon);
   // labels are HTML so the text stays sharp at any zoom
   G3.labels = [...CITIES.map((c,i) => ({el:label(`<b>${i===CITIES.length-1?"🏆 ":""}${esc(c.name.toUpperCase())}</b><small>${c.km} KM</small>`, "lbl city"+(i===CITIES.length-1?" goal":"")), p:W3(c.x,c.y,5.4), city:c})),
-               ...VILLAGES.map(v => ({el:label(esc(v.name.toUpperCase()), "lbl vil"), p:W3(v.x,v.y,heightAt(v.x,v.y)+2.2), vil:true}))];
+               ...VILLAGES.map(v => v.mark ? {el:label(`<b>${v.mark.icon} ${esc(v.name.toUpperCase())}</b>`, "lbl mark"), p:W3(v.x,v.y,heightAt(v.x,v.y)+(v.mark.kind==="tower"||v.mark.kind==="loot"?14:8))}
+                                 : {el:label(esc(v.name.toUpperCase()), "lbl vil"), p:W3(v.x,v.y,heightAt(v.x,v.y)+2.2), vil:true})];
   // camera: drag to move, wheel or pinch to zoom; it follows the robot until you move it yourself
   const ctl = G3.ctl = new T.MapControls(cam, map); ctl.enableRotate = false; ctl.screenSpacePanning = false; ctl.enableDamping = true; ctl.dampingFactor = .12;
   ctl.minDistance = 7; ctl.maxDistance = 320; ctl.zoomSpeed = 1.1;
@@ -304,15 +324,15 @@ function buildProps(T, s){
     for(let k=0,p=0;k<50 && p<n;k++){ const a=r()*6.283, d=Math.sqrt(r())*rad, x=cx+Math.cos(a)*d, y=cy+Math.sin(a)*d*.75;
       if(roadDist(x,y)>50 && !inWater(x,y,18) && free(x,y,kind==="mountain"?70:20)){ items.push({kind, x, y, s:(kind==="mountain"?1.1:.8)+r()*.45, sy:1}); p++; } }
   }
-  VILLAGES.forEach(v => [[-12,-6],[10,4],[0,14]].forEach(([dx,dy],j) => { if(!inWater(v.x+dx,v.y+dy,10)) items.push({kind:"hut", x:v.x+dx, y:v.y+dy, s:.8-j*.08, sy:1}); }));
+  VILLAGES.forEach(v => v.mark ? items.push({kind:"lm_"+v.mark.kind, x:v.x, y:v.y, s:1.25, sy:1}) : [[-12,-6],[10,4],[0,14]].forEach(([dx,dy],j) => { if(!inWater(v.x+dx,v.y+dy,10)) items.push({kind:"hut", x:v.x+dx, y:v.y+dy, s:.8-j*.08, sy:1}); }));
   const PAL = ["#ff4fa3","#7cf3ff","#ffd166","#a78bfa","#22c55e"];
-  const geo = {cone:(r,h,n=7)=>new T.ConeGeometry(r,h,n), cyl:(a,b,h,n=7)=>new T.CylinderGeometry(a,b,h,n), box:(x,y,z)=>new T.BoxGeometry(x,y,z), sph:r=>new T.SphereGeometry(r,8,6), dome:r=>new T.SphereGeometry(r,10,6,0,Math.PI*2,0,Math.PI/2), rock:r=>new T.DodecahedronGeometry(r,0)};
+  const geo = {cone:(r,h,n=7)=>new T.ConeGeometry(r,h,n), cyl:(a,b,h,n=7)=>new T.CylinderGeometry(a,b,h,n), box:(x,y,z)=>new T.BoxGeometry(x,y,z), sph:r=>new T.SphereGeometry(r,8,6), dome:r=>new T.SphereGeometry(r,10,6,0,Math.PI*2,0,Math.PI/2), tor:(R,t)=>new T.TorusGeometry(R,t,6,28), rock:r=>new T.DodecahedronGeometry(r,0)};
   const part = (g, color, x, y, z, o={}) => { if(o.ry) g.rotateY(o.ry); if(o.sy) g.scale(1,o.sy,1); if(o.rz) g.rotateZ(o.rz); g.translate(x,y,z); return {g, color, glow:o.glow, tint:o.tint}; };
-  const frost = TH.id==="frost", KIND = {
+  const frost = LOOK==="frost", KIND = {
     pine:()=>[part(geo.cyl(.15,.2,.8),"#6b4a2a",0,.4,0), part(geo.cone(1.1,2),"#2f6b4a",0,1.6,0), part(geo.cone(.85,1.6),"#3d8a5c",0,2.6,0), ...(frost?[part(geo.cone(.48,.75),"#ffffff",0,3.1,0)]:[])],
     mountain:()=>[part(geo.cone(5,7,6),"#8aa0bb",0,3.5,0), part(geo.cone(2.1,2.9,6),"#ffffff",0,5.55,0)],
     cactus:()=>[part(geo.cyl(.3,.32,2.6),"#3f8f4f",0,1.3,0), part(geo.cyl(.2,.2,1),"#3f8f4f",.6,1.7,0), part(geo.box(.5,.22,.22),"#3f8f4f",.35,1.25,0), part(geo.cyl(.2,.2,.8),"#3f8f4f",-.55,2,0), part(geo.box(.45,.22,.22),"#3f8f4f",-.3,1.65,0)],
-    rock:()=>[part(geo.rock(.75), frost?"#9fb2c8":"#a08d77",0,.3,0,{sy:.7})],
+    rock:()=>[part(geo.rock(.75), TH.rock || (frost?"#9fb2c8":"#a08d77"),0,.3,0,{sy:.7})],
     crate:()=>[part(geo.box(1.1,1.1,1.1),"#9a6a3a",0,.55,0)],
     ruin:()=>[part(geo.box(.7,3,.7),"#c7a476",-1,1.5,0), part(geo.box(.7,2,.7),"#c7a476",1,1,0), part(geo.box(2.4,.5,.8),"#b8956a",.3,.25,1.2,{ry:.4})],
     palm:()=>[part(geo.cyl(.13,.2,3.2),"#8a6a3e",0,1.6,0), part(geo.cone(1.8,.7,8),"#1f7a45",0,3.35,0), part(geo.sph(.26),"#6b4a2a",0,3.0,0)],
@@ -321,7 +341,14 @@ function buildProps(T, s){
     house:()=>[part(geo.box(2,1.8,2),"#efd2a0",0,.9,0), part(geo.dome(.85),"#ffffff",0,1.8,0,{tint:1}), part(geo.box(.5,.9,.1),"#7a5530",0,.45,1.01)],
     cabin:()=>[part(geo.box(1.8,1.3,1.6),"#8a5a3c",0,.65,0), part(geo.cone(1.55,1.2,4),"#ffffff",0,1.9,0,{ry:Math.PI/4}), part(geo.box(.4,.4,.1),"#ffd36b",0,.75,.81,{glow:1})],
     tower:()=>[part(geo.box(1.8,1,1.8),"#221845",0,.5,0), ...[.25,.5,.75].map(y=>part(geo.box(1.84,.05,1.84),"#ffffff",0,y,0,{glow:1,tint:1})), part(geo.box(1.86,.02,1.86),"#7cf3ff",0,.99,0,{glow:1})],
-    hut:()=>[part(geo.box(1,.8,1), frost?"#9a6a48":TH.id==="neon"?"#f2f2f2":"#e9c995",0,.4,0), part(geo.cone(.9,.8,4), frost?"#ffffff":"#c8475a",0,1.2,0,{ry:Math.PI/4})]
+    crystal:()=>[part(geo.cone(.38,1.8,5),"#ffffff",0,.9,0,{glow:1,tint:1}), part(geo.cone(.26,1.1,5),"#ffffff",.42,.45,.2,{glow:1,tint:1,rz:-.45}), part(geo.cone(.22,.9,5),"#ffffff",-.38,.4,-.1,{glow:1,tint:1,rz:.5})],
+    // landmarks: one big readable shape each
+    lm_statue:()=>[part(geo.box(2.6,1.2,2.6),"#8d8a85",0,.6,0), part(geo.cyl(.55,.75,2.6),"#ffc93c",0,2.5,0), part(geo.sph(.6),"#ffc93c",0,4.25,0), part(geo.box(.35,1.9,.35),"#ffc93c",.8,4.3,0,{rz:-.35}), part(geo.box(.35,1.4,.35),"#ffc93c",-.75,2.9,0,{rz:.3})],
+    lm_loot:()=>[part(geo.box(2.2,1.3,1.5),"#ffc93c",0,.65,0,{glow:1}), part(geo.box(2.3,.25,1.6),"#7a4a1a",0,1.2,0), part(geo.cyl(.35,.35,22),"#ffffff",0,11,0,{glow:1,tint:1})],
+    lm_tower:()=>[part(geo.box(.9,9,.9),"#5a5f6a",0,4.5,0), part(geo.box(2.6,.4,2.6),"#3a3f4a",0,9.1,0), part(geo.box(2,1.2,2),"#ffffff",0,9.9,0,{tint:1}), part(geo.sph(.35),"#ff3b3b",0,10.9,0,{glow:1})],
+    lm_wheel:()=>[part(geo.tor(3.6,.22),"#ffffff",0,4.6,0,{tint:1}), ...[0,1,2,3].map(i=>part(geo.box(.14,7.2,.14),"#e8e8f0",0,4.6,0,{rz:i*Math.PI/4})), part(geo.box(.3,5,.3),"#9aa0aa",-1.2,2.3,0,{rz:-.28}), part(geo.box(.3,5,.3),"#9aa0aa",1.2,2.3,0,{rz:.28}), part(geo.sph(.5),"#ffd166",0,4.6,0,{glow:1})],
+    lm_dish:()=>[part(geo.cyl(.4,.6,3),"#c9ccd2",0,1.5,0), part(geo.dome(2.6),"#eef0f4",0,3.3,0,{sy:.45,rz:Math.PI*.8}), part(geo.cyl(.06,.06,2.4),"#9aa0aa",.6,4,0,{rz:-.5}), part(geo.sph(.25),"#39e6ff",1.1,5,0,{glow:1})],
+    hut:()=>[part(geo.box(1,.8,1), frost?"#9a6a48":LOOK==="neon"?"#f2f2f2":"#e9c995",0,.4,0), part(geo.cone(.9,.8,4), frost?"#ffffff":"#c8475a",0,1.2,0,{ry:Math.PI/4})]
   };
   const byKind = {}; items.forEach(it => (byKind[it.kind] = byKind[it.kind] || []).push(it));
   const m4 = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0,1,0), col = new T.Color();
@@ -329,7 +356,7 @@ function buildProps(T, s){
     const tints = list.map(() => PAL[Math.floor(r()*PAL.length)]);
     const mats = list.map(it => { q.setFromAxisAngle(up, r()*6.283); return new T.Matrix4().compose(W3(it.x, it.y, heightAt(it.x,it.y)-.05), q.clone(), new T.Vector3(it.s, it.s*it.sy, it.s)); });
     KIND[kind]().forEach(pt => {
-      const mat = pt.glow ? new T.MeshBasicMaterial({color:pt.color}) : new T.MeshStandardMaterial({color:pt.color, flatShading:true, roughness:.85});
+      const mat = pt.glow ? new T.MeshBasicMaterial({color:pt.color, toneMapped:false}) : new T.MeshStandardMaterial({color:pt.color, flatShading:true, roughness:.85});
       const im = new T.InstancedMesh(pt.g, mat, list.length); im.castShadow = !pt.glow; im.receiveShadow = true;
       mats.forEach((mm,i) => { im.setMatrixAt(i, mm); if(pt.tint) im.setColorAt(i, col.set(tints[i])); });
       s.add(im); });
@@ -401,7 +428,7 @@ function ride(mode){ B.mode = mode; pose(mode==="walk" ? "Walking" : mode==="ska
 // A themed street with a cheering crowd; each city plays a different stunt (backflip, ring of fire, donuts, fireworks).
 function initCut(T){
   const cv = $("cut"); C.R = new T.WebGLRenderer({canvas:cv, antialias:true, preserveDrawingBuffer:true}); C.R.setPixelRatio(Math.min(1.5, devicePixelRatio||1)); C.R.outputEncoding = T.sRGBEncoding;
-  const s = C.scene = new T.Scene(), night = TH.id==="neon", sky = new T.Color(night ? 0x1d1045 : TH.id==="frost" ? 0xcfe3f5 : 0xf3cf94);
+  const s = C.scene = new T.Scene(), night = TH.night ?? LOOK==="neon", sky = new T.Color(TH.cutSky ?? (night ? 0x1d1045 : LOOK==="frost" ? 0xcfe3f5 : 0xf3cf94));
   s.background = sky; s.fog = new T.Fog(sky, 40, 150);
   s.add(new T.HemisphereLight(0xffffff, night ? 0x332255 : 0x8899aa, night ? .75 : 1)); const sun = new T.DirectionalLight(night ? 0xaab4ff : 0xffffff, night ? .5 : .9); sun.position.set(-20,30,10); s.add(sun);
   C.cam = new T.PerspectiveCamera(55, 1, .1, 400);
@@ -411,18 +438,18 @@ function initCut(T){
   flat(add(new T.PlaneGeometry(400,700), M(hex(TH.ground[1])), 0,0,-200));
   flat(add(new T.PlaneGeometry(7,700), M(hex(TH.road)), 0,.01,-200));
   for(let z=40; z>-330; z-=5) flat(add(new T.PlaneGeometry(.25,2.2), M(hex(TH.line), night), 0,.02,z));
-  [-4.6,4.6].forEach(x => add(new T.BoxGeometry(2.2,.25,700), M(night ? 0x3a3550 : TH.id==="frost" ? 0xe9eef5 : 0xe0cfae), x,.12,-200));
-  const pal = {desert:[0xe8c48c,0xd9a066,0xf0d9a8,0xc98a52], frost:[0x8a5a3c,0x6e4a32,0xa0704a,0x7a6a5a], neon:[0x2b2350,0x3b2e6e,0x1e2a4a,0x42306e]}[TH.id];
+  [-4.6,4.6].forEach(x => add(new T.BoxGeometry(2.2,.25,700), M(night ? 0x3a3550 : LOOK==="frost" ? 0xe9eef5 : 0xe0cfae), x,.12,-200));
+  const pal = TH.pal || {desert:[0xe8c48c,0xd9a066,0xf0d9a8,0xc98a52], frost:[0x8a5a3c,0x6e4a32,0xa0704a,0x7a6a5a], neon:[0x2b2350,0x3b2e6e,0x1e2a4a,0x42306e]}[LOOK];
   for(let z=32; z>-300; z-=7.5) for(const side of [-1,1]){
-    const w = 4+r()*2.5, d = 4.5+r()*2, h = night ? 9+r()*24 : TH.id==="frost" ? 3+r()*2.5 : 4+r()*6, x = side*(7.2+w/2+r()*1.2), zz = z + r()*2;
+    const w = 4+r()*2.5, d = 4.5+r()*2, h = night ? 9+r()*24 : LOOK==="frost" ? 3+r()*2.5 : 4+r()*6, x = side*(7.2+w/2+r()*1.2), zz = z + r()*2;
     add(new T.BoxGeometry(w,h,d), M(pal[Math.floor(r()*4)]), x, h/2, zz);
     const face = x - side*(w/2+.06);
-    if(TH.id==="frost"){ const roof = add(new T.ConeGeometry(w*.78,2.6,4), M(0xffffff), x, h+1.3, zz); roof.rotation.y = Math.PI/4; add(new T.BoxGeometry(.1,1,1), M(0xffd36b,true), face, 1.6, zz); }
-    if(TH.id==="desert"){ if(r()<.55) add(new T.SphereGeometry(Math.min(w,d)*.42,10,6,0,Math.PI*2,0,Math.PI/2), M(r()<.5?0x3fa7b5:0xf4e2bf), x, h, zz); add(new T.BoxGeometry(.1,1.6,1.1), M(0x6b4423), face, .8, zz); }
+    if(LOOK==="frost"){ const roof = add(new T.ConeGeometry(w*.78,2.6,4), M(0xffffff), x, h+1.3, zz); roof.rotation.y = Math.PI/4; add(new T.BoxGeometry(.1,1,1), M(0xffd36b,true), face, 1.6, zz); }
+    if(LOOK==="desert"){ if(r()<.55) add(new T.SphereGeometry(Math.min(w,d)*.42,10,6,0,Math.PI*2,0,Math.PI/2), M(r()<.5?0x3fa7b5:0xf4e2bf), x, h, zz); add(new T.BoxGeometry(.1,1.6,1.1), M(0x6b4423), face, .8, zz); }
     if(night){ const col = [0xff4fa3,0x7cf3ff,0xffd166][Math.floor(r()*3)]; for(let yy=2; yy<h-1; yy+=2.4) add(new T.BoxGeometry(.1,.4,d*.8), M(col,true), face, yy, zz); }
   }
   for(let z=28; z>-300; z-=12) for(const side of [-1,1]){ const x = side*5.9;
-    if(TH.id==="frost"){ add(new T.ConeGeometry(1,2.6,7), M(0x2f6b4a), x, 2.4, z); add(new T.ConeGeometry(.55,1.2,7), M(0xffffff), x, 3.6, z); add(new T.CylinderGeometry(.15,.2,1.2,6), M(0x6b4a2a), x, .6, z); }
+    if(LOOK==="frost"){ add(new T.ConeGeometry(1,2.6,7), M(0x2f6b4a), x, 2.4, z); add(new T.ConeGeometry(.55,1.2,7), M(0xffffff), x, 3.6, z); add(new T.CylinderGeometry(.15,.2,1.2,6), M(0x6b4a2a), x, .6, z); }
     else if(TH.id==="desert"){ add(new T.CylinderGeometry(.3,.35,2.4,7), M(0x3f8f4f), x, 1.2, z); add(new T.CylinderGeometry(.2,.2,1,6), M(0x3f8f4f), x+side*.45, 1.5, z); }
     else { add(new T.CylinderGeometry(.06,.08,4,6), M(0x222233), x, 2, z); add(new T.SphereGeometry(.28,10,8), M(0xfff1b8,true), x, 4.1, z); }
   }
@@ -521,7 +548,7 @@ function noise(d, g=.15, freq=1200, t0=0, sweep){ const c = ac(); if(!c) return;
 function horn(f, t0, d){ const c = ac(); if(!c) return; const o=c.createOscillator(), lp=c.createBiquadFilter(), a=c.createGain(), t=c.currentTime+t0;
   o.type="sawtooth"; o.frequency.setValueAtTime(f*1.04,t); o.frequency.linearRampToValueAtTime(f,t+.05); lp.type="lowpass"; lp.frequency.value=2600;
   a.gain.setValueAtTime(0,t); a.gain.linearRampToValueAtTime(.055,t+.02); a.gain.setValueAtTime(.055,t+d); a.gain.linearRampToValueAtTime(0,t+d+.05); o.connect(lp).connect(a).connect(c.destination); o.start(t); o.stop(t+d+.08); }
-const CLIPS = ["jackpot","granny","tiki","german","money","faah","lizard","applepay","crack","whistle","pop","impact","notify","crying"], BUF = {};
+const CLIPS = ["jackpot","granny","tiki","german","money","faah","lizard","applepay","crack","whistle","pop","impact","notify","crying","comedy1","comedy2","boing"], BUF = {};
 function loadClips(){ ac(); const c = S.ctx; if(!c || BUF._) return; BUF._ = 1;
   CLIPS.forEach(n => fetch(`sfx/${n}.mp3`).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)).then(d => BUF[n] = d).catch(() => {})); }
 function clip(n, g=.9, t0=0){ const c = ac(); if(!c || !BUF[n]) return false; const src = c.createBufferSource(), a = c.createGain(); src.buffer = BUF[n]; a.gain.value = g; src.connect(a).connect(c.destination); src.start(c.currentTime+t0); return true; }
@@ -625,10 +652,19 @@ function celebrate(city, goal){
   if(goal) setTimeout(SFX.airhorn, 900);
 }
 function villagePass(v){
+  if(v.mark) return markPass(v);
   const el = document.createElement("div"); el.className = "toast";
   el.innerHTML = `<small>🏘️ ${v.name.toUpperCase()}</small><b>${pick(STINGERS)}</b>`; $("stage").appendChild(el); setTimeout(() => el.remove(), 2000);
   clip("pop") || SFX.pop(); if(Math.random()<.35) clip("applepay", .8, .15) || SFX.chime(3);
   const [sx,sy] = scr(robotPos()); burst(sx, sy-40, 26, {v:5, g:.15, size:5});
+}
+function markPass(v){
+  document.querySelectorAll(".toast").forEach(t => t.remove());
+  const el = document.createElement("div"); el.className = "toast mark"; el.style.animationDuration = "2.8s";
+  el.innerHTML = `<small>${v.mark.icon} ${esc(v.name.toUpperCase())}</small><b>${esc(v.mark.meme)}</b>`; $("stage").appendChild(el); setTimeout(() => el.remove(), 2900);
+  clip(v.mark.sfx, 1) || SFX.level(); SFX.whoosh();
+  const [sx,sy] = scr(robotPos()); burst(sx, sy-40, 70, {v:8, g:.12, size:7});
+  shake();
 }
 function drawFx(){
   fx.setTransform(DPR,0,0,DPR,0,0); fx.clearRect(0,0,W,H);
