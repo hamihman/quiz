@@ -129,18 +129,15 @@ const THEMES = [
   {id:"desert", title:"OPERATION DUST", ground:["#e6b873","#d9a45c","#cf9650"], water:"#3aa6b9", road:"#5b3b22", curb:"#f3e2c0", line:"#ffe9b0", accent:"#ff8a3d",
    names:["Bombsite Bazaar","Long Doors","Catwalk Canyon","Mirage Oasis","Dust Market","Tunnel Town","Inferno Heights","Sniper's Nest","Defuse Junction","Smoke Valley","Clutch City"], goal:"Champions Arena",
    clusters:["cactus","cactus","rock","ruin","crate"], house:"house",
-   villages:["Rush B Ranch","Flashbang Farm","Eco Round Oasis","Camper's Corner","Wallbang Well"],
-   lines:["Sand. Sand everywhere. Even in my bolts.","Rush B! No wait, wrong game.","It is so hot my battery is sweating.","Nice desert. Zero shade. Five stars."]},
+   villages:["Rush B Ranch","Flashbang Farm","Eco Round Oasis","Camper's Corner","Wallbang Well"]},
   {id:"frost", title:"THE FROZEN REALM", ground:["#eef4fb","#e1ebf6","#cfdcec"], water:"#9fd0f5", road:"#6b5a4a", curb:"#ffffff", line:"#ffffff", accent:"#5aa9ff",
    names:["Frostfang Hold","Dragon's Rest","Wolf Peak","Shout Mountain","Mead Hall","Ice Cave Crossing","Raven Watch","Arrow-to-the-Knee Inn","Giant's Camp","Frozen Falls","Northgate"], goal:"Sky Throne",
    clusters:["pine","pine","pine","mountain","rock"], house:"cabin",
-   villages:["Sweetroll Hamlet","Cheese Wheel Hill","Mudcrab Cove","Snowball Fort","Frozen Toes"],
-   lines:["It's freezing! My circuits are shivering!","Snow! Who ordered the snow?","Dragons up here? Please be friendly dragons.","I can't feel my bolts."]},
+   villages:["Sweetroll Hamlet","Cheese Wheel Hill","Mudcrab Cove","Snowball Fort","Frozen Toes"]},
   {id:"neon", title:"NEON COAST", ground:["#3f9a5e","#368a53","#2f7a49"], water:"#1fb6d9", road:"#262335", curb:"#ff4fa3", line:"#ffd166", accent:"#ff4fa3",
    names:["Palm Pier","Heist Harbor","Sunset Strip","Airboat Bayou","Neon Beach","Gator Swamp","Wanted Level Five","Getaway Bridge","Ocean Boulevard","Chopper Pad","Casino Row"], goal:"Mansion Hill",
    clusters:["palm","palm","palm","car","pool"], house:"tower",
-   villages:["Tax Fraud Bay","Getaway Gas Station","Flamingo Motel","Speed Trap Corner","Jet Ski Jetty"],
-   lines:["Ooooh, the ocean! Sunscreen activated!","Palm trees! I'm basically on vacation.","Five star wanted level? Not on my watch.","Beach episode unlocked!"]}
+   villages:["Tax Fraud Bay","Getaway Gas Station","Flamingo Motel","Speed Trap Corner","Jet Ski Jetty"]}
 ];
 const VILLAGE_POOL = ["Noobtown","Lag Valley","AFK Village","Ping 999","Patch Notes Pass","Loot Box Lane","NPC Hamlet","Touch Grass Meadow","Skill Issue Springs","Respawn Ranch","Tutorial Island","Side Quest Hollow","Low FPS Falls","Rage Quit Ridge","Tryhard Town","Potato PC Plains","Buffering Bay","Checkpoint Cove"];
 const R0 = rng(DAY*2654435761 % 4294967296 || 7);
@@ -373,7 +370,7 @@ function cutLoop(now){
   if(f < 1) requestAnimationFrame(cutLoop); else { C.on = false; B.cut = false; B.scene.add(B.rig); B.rig.position.set(0,0,0); B.rig.rotation.y = C.rot; }
 }
 
-// ================= SOUND + VOICE (original synth, browser speech) =================
+// ================= SOUND (original synth) =================
 const S = {ctx:null, on: localStorage.getItem("road_mute")!=="1"};
 const ac = () => { if(!S.ctx){ try{ S.ctx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(S.ctx && S.ctx.state==="suspended") S.ctx.resume(); return S.on ? S.ctx : null; };
 function tone(f, d, type="triangle", g=.12, t0=0, f2){ const c = ac(); if(!c) return; const o=c.createOscillator(), a=c.createGain(), t=c.currentTime+t0; o.type=type; o.frequency.setValueAtTime(f,t); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+d);
@@ -400,15 +397,6 @@ const SFX = {
   bad(){ tone(220,.25,"sawtooth",.08,0,140); },
   tick(){ tone(1200,.04,"square",.03); }
 };
-let VOICE = null;
-function say(text){
-  if(!S.on || !window.speechSynthesis) return;
-  try{ if(!VOICE){ const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); VOICE = vs.find(v => /google|samantha|daniel|aria|jenny/i.test(v.name)) || vs[0] || null; }
-    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; if(VOICE) u.voice = VOICE; u.rate = 1.08; u.pitch = 1.45; u.volume = 1; speechSynthesis.speak(u); }catch(e){}
-}
-const CITY_LINES = ["Chat, we made it!","Sheesh, look at this place!","Speedrun strats, baby!","Mom, get the camera!","Absolutely cracked driving.","Five stars. Would crash again.","We are so back.","Main character entrance!","Is it just me, or is this city huge?","Okay this town is actually fire."];
-const VILLAGE_LINES = ["Where even are we?","Cute village. Next!","N P C spotted.","Nice. Moving on.","Population: three and a chicken.","Side quest? No time!","Lag spike village.","Blink and you miss it."];
-const GOAL_LINES = ["We did it! G G!","Final destination reached. Absolute legend.","Roll the credits!"];
 const MEMES = ["CHAT, IS THIS REAL?","WE ARE SO BACK","+1000 AURA","LET HIM COOK","NO WAY THAT WORKED","SPEEDRUN TECH","MAIN CHARACTER MOMENT","GG EZ","TOUCH GRASS? NEVER","CRITICAL HIT!","THAT'S A W","ACE! 1V5","INSANE CLUTCH","OK THIS IS FIRE","SIDE QUEST COMPLETE"];
 const RIDE_MEMES = {walk:"WALKING SIMULATOR 2026", skate:"KICKFLIP INTO TOWN", cart:"SHOPPING CART DRIFT KING", kart:"BLUE SHELL INCOMING", truck:"MONSTER TRUCK SUNDAY", dragon:"BRO REALLY TOOK THE DRAGON", ufo:"ALIEN TECH UNLOCKED"};
 const STINGERS = ["W","POG","GG EZ","NO SCOPE!","+1000 AURA","NPC SPOTTED","LAG SPIKE","LOOT DROPPED","COMBO!","SPEEDRUN TECH","TOUCH GRASS","CRIT!","SHEEESH","EZ CLAP","SIDE QUEST?"];
@@ -479,20 +467,18 @@ const EFFECTS = [
 let lastFx = -1;
 function shake(){ $("stage").classList.remove("shake"); void $("stage").offsetWidth; $("stage").classList.add("shake"); try{ navigator.vibrate && navigator.vibrate([30,40,60]); }catch(e){} }
 function celebrate(city, goal){
-  if(reduce){ SFX.fanfare(); say(goal ? pick(GOAL_LINES) : city.name); return; }
+  if(reduce){ SFX.fanfare(); return; }
   cutStart();
   let i; do{ i = Math.floor(Math.random()*EFFECTS.length); } while(i===lastFx); lastFx = i;
   const e = goal ? EFFECTS[1] : EFFECTS[i]; e.reset && e.reset(); e.start(W,H);
   fxRun = {e, t0:performance.now(), city, meme: goal ? "GG! WE MADE IT" : (B.mode && Math.random()<.4 ? RIDE_MEMES[B.mode] : pick(MEMES))};
   shake();
-  setTimeout(() => say(goal ? pick(GOAL_LINES) : pick([...CITY_LINES, ...TH.lines])), 350);
   if(goal || Math.random()<.4) setTimeout(SFX.airhorn, 900);
 }
 function villagePass(v){
   const el = document.createElement("div"); el.className = "toast";
   el.innerHTML = `<small>🏘️ ${v.name.toUpperCase()}</small><b>${pick(STINGERS)}</b>`; $("stage").appendChild(el); setTimeout(() => el.remove(), 2000);
   SFX.pop(); if(Math.random()<.3) SFX.airhorn(); else SFX.chime(3);
-  if(Math.random()<.55) say(pick(VILLAGE_LINES));
   const [sx,sy] = toScreen(...at(kmNow)); burst(sx, sy-40, 26, {v:5, g:.15, size:5});
 }
 function drawFx(){
@@ -540,7 +526,7 @@ function ask(){
     <form id="f" autocomplete="off"><input id="ans" placeholder="Read the question…" disabled aria-label="Your answer" enterkeyhint="go"><button class="go" id="send" disabled>GO</button></form>
     <p id="retry" class="bad" style="margin:8px 0 0;font-weight:700;display:none" aria-live="polite"></p>${tiersHTML()}`;
   $("skip").onclick = () => answer("", 0);
-  const t0 = performance.now(); let lastS = READ, tries = 0; // one wrong answer gets a second chance, the second one is roadworks
+  const t0 = performance.now(); let lastS = READ, tries = 0; // wrong answers just retry; only the clock or Skip ends the turn
   clearInterval(timer);
   timer = setInterval(() => {
     const s = (performance.now()-t0)/1000;
@@ -552,7 +538,7 @@ function ask(){
     if(used >= TIME) answer("", TIME);
   }, 100);
   $("f").onsubmit = e => { e.preventDefault(); const v = $("ans").value.trim(); if(!v) return;
-    if(!match(c, v) && tries++ === 0){ SFX.bad(); pose("No"); $("retry").style.display = "block"; $("retry").textContent = `❌ “${v}” isn't on the list. One more try!`; $("ans").value = ""; $("ans").focus(); return; }
+    if(!match(c, v)){ tries++; SFX.bad(); pose("No"); $("retry").style.display = "block"; $("retry").textContent = `❌ “${v}” isn't on the list. Try again! (${tries})`; $("ans").value = ""; $("ans").focus(); return; }
     answer(v, (performance.now()-t0)/1000 - READ); };
 }
 function answer(input, secs){
@@ -561,7 +547,7 @@ function answer(input, secs){
   card.querySelector("form").remove(); card.querySelector(".skip").remove(); $("retry").remove();
   if(!hit){
     st.log.push({c, input, km:0}); st.streak = 0; SFX.bad(); pose("No");
-    card.insertAdjacentHTML("beforeend", `<div class="res"><h2 class="bad">🚧 ROADWORKS</h2><p style="margin:4px 0 0">${input ? `“${esc(input)}” isn't on the list.` : "No answer."} You stay where you are this turn.</p></div>`);
+    card.insertAdjacentHTML("beforeend", `<div class="res"><h2 class="bad">🚧 ROADWORKS</h2><p style="margin:4px 0 0">${secs>=TIME ? "Time's up!" : "Skipped."} You stay where you are this turn.</p></div>`);
     return setTimeout(next, 2600);
   }
   const base = hit[1], [mul, label] = speedOf(secs), km = Math.round(base*mul), t = tierOf(base), pct = pctOf(base), [rn, rc] = rarity(base);
@@ -614,7 +600,7 @@ function finish(){
 
 // ================= START =================
 $("snd").textContent = S.on ? "🔊" : "🔇";
-$("snd").onclick = () => { S.on = !S.on; localStorage.setItem("road_mute", S.on?"0":"1"); $("snd").textContent = S.on ? "🔊" : "🔇"; if(!S.on && window.speechSynthesis) speechSynthesis.cancel(); };
+$("snd").onclick = () => { S.on = !S.on; localStorage.setItem("road_mute", S.on?"0":"1"); $("snd").textContent = S.on ? "🔊" : "🔇"; };
 $("world").textContent = TH.title;
 new ResizeObserver(resize).observe($("stage")); // the card under the map changes height between screens
 resize(); paintTerrain(); initBot();
@@ -623,9 +609,9 @@ loadCats().then(({CATS, DAYS}) => {
   cats = todayCats(CATS, DAYS);
   $("card").innerHTML = `<p class="meta">${new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})} · new world every day</p>
     <h2 class="q">${TH.title}: Spawn Point → ${esc(TH.goal)}</h2>
-    <p style="margin:4px 0 8px;color:var(--mute)">8 categories, one answer each. The rarer your answer, the cooler the ride. Answer fast for a speed bonus. Miss twice = roadworks. Every city you pass is a party.</p>
+    <p style="margin:4px 0 8px;color:var(--mute)">8 categories, one answer each. The rarer your answer, the cooler the ride. Answer fast for a speed bonus. Wrong? Just try again until the clock runs out. Every city you pass is a party.</p>
     ${tiersHTML()}<div class="btns"><button class="go" id="start">START THE TRIP →</button></div>`;
-  $("start").onclick = () => { ac(); SFX.ok(); say("Let's go!"); ask(); };
+  $("start").onclick = () => { ac(); SFX.ok(); ask(); };
 }).catch(e => { console.error(e); $("card").innerHTML = `<p class="meta">Couldn't load today's categories. Check your connection and refresh.</p>`; });
 }
 </script>
