@@ -103,6 +103,12 @@ input:disabled{opacity:.55}
 .grid{font-size:24px;letter-spacing:2px;margin:6px 0}
 .btns{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
 .btns button,.btns a{border:1px solid var(--line);background:#0b1020;border-radius:999px;padding:10px 16px;font-weight:700;color:var(--ink);text-decoration:none;min-height:44px}
+.lvls{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.lvl{display:grid;gap:2px;justify-items:center;padding:10px 6px;border-radius:14px;border:1px solid var(--line);background:#0b1020;color:var(--ink);min-height:44px}
+.lvl b{font:400 26px Anton,sans-serif}.lvl small{font-size:10px;font-weight:800;color:var(--mute);letter-spacing:.04em}.lvl span{color:#facc15;font-weight:900;font-size:13px}.lvl i{font-style:normal;font-size:11px;color:var(--mute)}
+.lvl.off{opacity:.55}
+.lvlend{margin:12px auto 0;padding:12px;border-radius:14px;background:#0b1020;border:1px solid var(--line)}
+.lvlend .stars{font-size:38px;color:#facc15;letter-spacing:.1em}
 .btns .go{border:0;background:linear-gradient(90deg,var(--sun),var(--pink));padding:12px 26px}
 .rare{margin:18px auto 0;text-align:left;display:grid;gap:8px}
 .rare h2{font-size:24px;text-align:center}
@@ -158,7 +164,10 @@ input:disabled{opacity:.55}
 const $ = id => document.getElementById(id);
 const GOAL = 1200, TIME = 25, READ = 4, CUT_MS = 4200;
 const dk = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-const DAY = Math.round(new Date(dk(new Date())+"T12:00:00")/864e5);
+// LEVELS: a fixed world, route and question set per level with a km target; levels 1-3 are free, the rest need the Road Trip Pass
+const LEVELS = Array.from({length:12}, (_,i) => ({n:i+1, world:["desert","frost","island","neon","mars"][i%5], target:300+i*68, pro:i>=3}));
+const LVL = LEVELS[(+new URLSearchParams(location.search).get("level") || 0) - 1] || null;
+const DAY = LVL ? 90000 + LVL.n*37 : Math.round(new Date(dk(new Date())+"T12:00:00")/864e5);
 function rng(seed){ return () => { seed = (seed*1664525 + 1013904223) % 4294967296; return seed/4294967296; }; }
 const ease = f => f<.5 ? 2*f*f : 1-Math.pow(-2*f+2,2)/2, clamp = (v,a,b) => Math.max(a, Math.min(b, v)), ss = u => { u = clamp(u,0,1); return u*u*(3-2*u); };
 const pick = a => a[Math.floor(Math.random()*a.length)], shuffle = (a, r) => a.map(x=>[r(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
@@ -198,7 +207,7 @@ const THEMES = [
 ];
 const VILLAGE_POOL = ["Noobtown","Lag Valley","AFK Village","Ping 999","Patch Notes Pass","Loot Box Lane","NPC Hamlet","Touch Grass Meadow","Skill Issue Springs","Respawn Ranch","Tutorial Island","Side Quest Hollow","Low FPS Falls","Rage Quit Ridge","Tryhard Town","Potato PC Plains","Buffering Bay","Checkpoint Cove"];
 const R0 = rng(DAY*2654435761 % 4294967296 || 7);
-const TH = THEMES.find(t => t.id === new URLSearchParams(location.search).get("world")) || THEMES[DAY % THEMES.length], LOOK = TH.look || TH.id; // newer worlds reuse a base look (terrain, water, street)
+const TH = THEMES.find(t => t.id === (LVL ? LVL.world : new URLSearchParams(location.search).get("world"))) || THEMES[DAY % THEMES.length], LOOK = TH.look || TH.id; // newer worlds reuse a base look (terrain, water, street)
 const WW = 2000, WH = 2400, CITY_KM = [0,170,340,510,680,850,1020,1200];
 const coastX = y => WW - 170 + Math.sin(y/170)*34 + Math.sin(y/53)*9;
 const names = shuffle(TH.names, R0);
@@ -991,7 +1000,7 @@ function answer(input, secs){
     <p style="margin:4px 0 0">${t[1]} ${t[2]}${label ? " · "+label : ""}</p></div>`);
   requestAnimationFrame(()=>{ const m=$("meter"); if(m) m.style.width = Math.min(100, pct*1.6)+"%"; });
   // real share once enough players answered today; the estimate stays until then
-  sb("picks", {day:TODAY, cat:c.id, answer:hit[0]}).then(() => sb(`pick_counts?day=eq.${TODAY}&cat=eq.${encodeURIComponent(c.id)}&select=answer,n`)).then(rows => {
+  if(!LVL) sb("picks", {day:TODAY, cat:c.id, answer:hit[0]}).then(() => sb(`pick_counts?day=eq.${TODAY}&cat=eq.${encodeURIComponent(c.id)}&select=answer,n`)).then(rows => {
     const total = rows.reduce((a,r)=>a+r.n,0), mine = (rows.find(r=>r.answer===hit[0])||{n:0}).n, p = 100*mine/total;
     if(total >= 10 && $("pcttxt")){ $("pcttxt").textContent = `${p<1 ? "<1" : Math.round(p)}% of ${total} players said this`; $("meter").style.width = Math.min(100, p*1.6)+"%"; }
   }).catch(()=>{});
@@ -1032,7 +1041,7 @@ function finish(){
       <form id="postf" class="postf"><input id="nick" maxlength="16" placeholder="Your nickname" aria-label="Nickname for the leaderboard" autocomplete="nickname"><button class="go">POST</button></form>
       <ol id="top"></ol></div>
     <p style="color:var(--mute);font-size:13px;margin-top:14px">Post your km under today's Short. Tomorrow: a brand new world.</p></div>`;
-  board();
+  if(LVL) levelEnd(); else board();
   $("copy").onclick = () => navigator.clipboard && navigator.clipboard.writeText(`Road Trip · ${TH.title} · ${dk(new Date())}\n${Math.round(st.km)}/${GOAL} km ${sq}\n${location.href}`).then(()=>$("copy").textContent="COPIED ✓");
 }
 function board(){
@@ -1051,6 +1060,45 @@ function board(){
   show();
 }
 
+// ================= LEVELS + PASS =================
+// shortcut: the pass and level progress live in localStorage, so a player can unlock them by hand; verify purchases server-side (payment webhook → Supabase) before charging real money.
+const PASS_URL = ""; // paste your Stripe / Lemon Squeezy payment link here
+if(new URLSearchParams(location.search).get("pass") === "test") localStorage.setItem("road_pass", "1"); // testers only
+const hasPass = () => localStorage.getItem("road_pass") === "1";
+const starsOf = n => +(JSON.parse(localStorage.getItem("road_levels") || "{}")[n] || 0);
+const starsFor = (L, km) => km >= GOAL ? 3 : km >= L.target + (GOAL-L.target)/2 ? 2 : km >= L.target ? 1 : 0;
+const isOpen = L => L.n === 1 || starsOf(L.n-1) > 0; // beat the level before to open the next one
+const locked = L => L.pro && !hasPass() ? "PASS" : !isOpen(L) ? "🔒" : "";
+const starRow = k => "★".repeat(k) + "☆".repeat(3-k);
+function levelsCard(){
+  $("card").innerHTML = `<p class="meta">Road Trip · Levels</p><h2 class="q">Pick a level</h2>
+    <p style="margin:4px 0 10px;color:var(--mute)">Reach the target km to earn a star and open the next level. Reach the finish for ★★★.</p>
+    <div class="lvls">${LEVELS.map(L => { const lk = locked(L), th = THEMES.find(t => t.id===L.world);
+      return `<button class="lvl${lk ? " off" : ""}" data-n="${L.n}" aria-label="Level ${L.n}${lk==="🔒" ? ", locked" : lk ? ", needs the Road Trip Pass" : ""}"><b>${L.n}</b><small>${esc(th.title)}</small><span>${lk==="🔒" ? "🔒" : lk ? "⭐ PASS" : starRow(starsOf(L.n))}</span><i>${L.target} km</i></button>`; }).join("")}</div>
+    <div class="btns">${hasPass() ? "" : `<button class="go" id="buy">⭐ ROAD TRIP PASS</button>`}<a href="${location.pathname}">← DAILY TRIP</a></div>`;
+  $("card").querySelectorAll(".lvl").forEach(b => b.onclick = () => { const L = LEVELS[b.dataset.n-1], lk = locked(L);
+    if(lk === "PASS") return passCard(L); if(lk) { b.classList.add("shake"); setTimeout(() => b.classList.remove("shake"), 500); return; }
+    location.href = `${location.pathname}?level=${L.n}`; });
+  if($("buy")) $("buy").onclick = () => passCard();
+}
+function passCard(L){
+  $("card").innerHTML = `<div class="end"><p class="meta" style="justify-content:center">Road Trip Pass</p><div class="big" style="font-size:44px">⭐ PASS</div>
+    <p style="margin:6px 0">All 12 levels${L ? ` (Level ${L.n} included)` : ""}, new levels every month, no ads. One payment, yours forever.</p>
+    <div class="btns"><button class="go" id="pay">GET IT · €2.99</button><button id="back">BACK</button></div><p id="paymsg" class="hint" style="margin-top:8px"></p></div>`;
+  $("back").onclick = levelsCard;
+  $("pay").onclick = () => PASS_URL ? (location.href = PASS_URL) : ($("paymsg").textContent = "Payments open soon. Follow Gaming in Numbers to hear first!");
+}
+function levelEnd(){
+  const got = starsFor(LVL, st.km), all = JSON.parse(localStorage.getItem("road_levels") || "{}");
+  if(got > (all[LVL.n] || 0)){ all[LVL.n] = got; localStorage.setItem("road_levels", JSON.stringify(all)); }
+  const nx = LEVELS[LVL.n], nxLock = nx && locked(nx);
+  $("board").insertAdjacentHTML("beforebegin", `<div class="lvlend"><div class="stars">${starRow(got)}</div><p>${got ? `Level ${LVL.n} cleared!` : `Target was ${LVL.target} km. So close, try again!`}</p>
+    <div class="btns">${!got ? `<button class="go" id="again">TRY AGAIN</button>` : nx ? `<button class="go" id="nextl">${nxLock==="PASS" ? "⭐ UNLOCK LEVEL "+nx.n : "LEVEL "+nx.n+" →"}</button>` : ""}<button id="lvls">ALL LEVELS</button></div></div>`);
+  if($("again")) $("again").onclick = () => location.reload();
+  if($("nextl")) $("nextl").onclick = () => nxLock==="PASS" ? passCard(nx) : (location.href = `${location.pathname}?level=${nx.n}`);
+  $("lvls").onclick = levelsCard;
+}
+
 // ================= START =================
 $("snd").textContent = S.on ? "🔊" : "🔇";
 $("snd").onclick = () => { S.on = !S.on; localStorage.setItem("road_mute", S.on?"0":"1"); $("snd").textContent = S.on ? "🔊" : "🔇"; };
@@ -1066,12 +1114,13 @@ viewBtn();
 const clock = new THREE.Clock();
 (function frame(){ const dt = Math.min(.05, clock.getDelta()); render3D(dt, clock.elapsedTime); drawFx(); requestAnimationFrame(frame); })();
 loadCats().then(({CATS, DAYS}) => {
-  cats = todayCats(CATS, DAYS);
-  $("card").innerHTML = `<p class="meta">${new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})} · new world every day</p>
+  cats = todayCats(CATS, LVL ? {} : DAYS); // levels never use today's Short questions
+  if(LVL && locked(LVL)) return levelsCard();
+  $("card").innerHTML = `<p class="meta">${LVL ? `Level ${LVL.n} · target ${LVL.target} km ${starRow(starsOf(LVL.n))}` : new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+" · new world every day"}</p>
     <h2 class="q">${TH.title}: Spawn Point → ${esc(TH.goal)}</h2>
     <p style="margin:4px 0 8px;color:var(--mute)">8 categories, one answer each. The rarer your answer, the cooler the ride. Answer fast for a speed bonus. Wrong? Just try again. Run out of time and your robot runs out of battery. Drag and zoom the map any time. Every city you pass is a party.</p>
-    ${tiersHTML()}<div class="btns"><button class="go" id="start">START THE TRIP →</button></div>`;
-  $("start").onclick = () => { ac(); loadClips(); SFX.ok(); ask(); };
+    ${tiersHTML()}<div class="btns"><button class="go" id="start">START THE TRIP →</button><button id="lv">🎮 LEVELS</button></div>`;
+  $("start").onclick = () => { ac(); loadClips(); SFX.ok(); ask(); }; $("lv").onclick = levelsCard;
 }).catch(e => { console.error(e); $("card").innerHTML = `<p class="meta">Couldn't load today's categories. Check your connection and refresh.</p>`; });
 }
 </script>
