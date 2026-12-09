@@ -188,7 +188,7 @@ const names = shuffle(TH.names, R0);
 const CITIES = [];
 { const XR = LOOK==="neon" ? WW-480 : WW-240, flipY = R0()<.5, left = R0()<.5, n = CITY_KM.length;
   CITY_KM.forEach((km,i) => { const side = (i%2===0) === left, f = i/(n-1);
-    const x = side ? 260 + R0()*360 : XR - R0()*360, y0 = 300 + f*(WH-600) + (i && i<n-1 ? (R0()-.5)*140 : 0), y = flipY ? WH-y0 : y0;
+    const x = side ? 260 + R0()*360 : XR - R0()*360, y0 = 300 + f*(WH-600) + (i && i<n-1 ? (R0()-.5)*100 : 0), y = flipY ? WH-y0 : y0;
     CITIES.push({km, name: i===0 ? "Spawn Point" : i===n-1 ? TH.goal : names[i-1], x, y}); }); }
 
 // smooth route through the cities; ROUTE[k] is the point at km k
@@ -199,7 +199,7 @@ function catmull(p0,p1,p2,p3,t){ const d = (a,b) => Math.max(1e-3, Math.hypot(b[
 // one gentle bend on every leg so the road curves like a real highway
 const CP = [], CK = [], XB = LOOK==="neon" ? WW-380 : WW-150, ROUTE = [];
 CITIES.forEach((c,i) => { if(i){ const p = CITIES[i-1], dx = c.x-p.x, dy = c.y-p.y, L = Math.hypot(dx,dy)||1;
-    [1/2].forEach(f => { const off = (R0()<.5 ? -1 : 1)*(.5+R0()*.5)*Math.min(110, L*.12); CP.push([clamp(p.x+dx*f - dy/L*off, 150, XB), clamp(p.y+dy*f + dx/L*off, 150, WH-150)]); CK.push(Math.round(p.km + (c.km-p.km)*f)); }); }
+    [1/2].forEach(f => { const off = Math.sign(dx || 1)*Math.sign(c.y - CITIES[0].y || 1)*(.4+R0()*.6)*Math.min(110, L*.12); /* every leg bulges the way the trip is heading, so neighbouring legs never cross */ CP.push([clamp(p.x+dx*f - dy/L*off, 150, XB), clamp(p.y+dy*f + dx/L*off, 150, WH-150)]); CK.push(Math.round(p.km + (c.km-p.km)*f)); }); }
   CP.push([c.x, c.y]); CK.push(c.km); });
 for(let i=0;i<CP.length-1;i++){
   const p0=CP[Math.max(0,i-1)], p1=CP[i], p2=CP[i+1], p3=CP[Math.min(CP.length-1,i+2)], a=CK[i], b=CK[i+1];
@@ -859,13 +859,16 @@ const RT_BANK = [
  ["rt-sonic","Name a Sonic the Hedgehog character","Sonic:15;Tails:15;Knuckles:20;Shadow:25;Dr. Eggman:30:eggman/robotnik/drrobotnik;Amy Rose:40:amy;Metal Sonic:120;Rouge:90;Silver:90;Cream:120;Big the Cat:120:big;Blaze:150;Vector:165;Espio:180;Chaos:180;E-123 Omega:210:omega;Charmy:210;Mighty:225;Jet:240;Infinite:240;Sticks:255;Ray:270;Wave:270;Storm:270;Tangle:285"],
  ["rt-gta","Name a Grand Theft Auto game","GTA V:15:gta5;San Andreas:20:gtasa/gtasanandreas;Vice City:25:gtavc/gtavicecity;GTA IV:30:gta4;GTA VI:40:gta6;GTA III:60:gta3;Liberty City Stories:180:lcs;Vice City Stories:210:vcs;Chinatown Wars:240;GTA 2:165:gta2;Grand Theft Auto:150:gta1;The Lost and Damned:255;The Ballad of Gay Tony:255;GTA Advance:270;London 1969:285"],
  ["rt-amongus","Name a color you can be in Among Us","Red:15;Blue:20;Green:25;Black:30;White:30;Yellow:40;Pink:40;Purple:40;Orange:60;Cyan:60;Lime:60;Brown:90;Maroon:150;Rose:165;Banana:180;Gray:150:grey;Tan:180;Coral:210"],
+ ["rt-mario","Name a Super Mario character","Mario:15;Luigi:15;Princess Peach:20:peach;Bowser:20;Yoshi:25;Toad:30;Wario:40;Donkey Kong:40:dk;Waluigi:60;Goomba:90;Princess Daisy:90:daisy;Rosalina:90;Bowser Jr.:90:bowserjunior;Diddy Kong:120:diddy;Toadette:120;Boo:120;Koopa Troopa:120:koopa;King Boo:150;Shy Guy:150;Birdo:165;Lakitu:165;Dry Bones:180;Chain Chomp:180;Kamek:210;Pauline:210;Petey Piranha:225:petey;Cappy:225;Funky Kong:240;Nabbit:270"],
+ ["rt-ore","Name an ore you can mine in Minecraft","Diamond:15;Iron:15;Gold:20;Coal:20;Emerald:40;Redstone:40;Lapis Lazuli:60:lapis;Copper:90;Nether Quartz:120:quartz;Ancient Debris:120:netherite;Nether Gold:225"],
+ ["rt-ow","Name an Overwatch hero","Tracer:15;Genji:20;Mercy:20;Reinhardt:25:rein;D.Va:25;Reaper:40;Widowmaker:40:widow;Hanzo:40;Soldier 76:60:soldier;Pharah:60;Lúcio:60;Ana:60;Kiriko:60;Winston:60;Junkrat:60;Mei:60;Zenyatta:90:zen;Roadhog:90:hog;Bastion:90;Torbjörn:120:torb;Symmetra:120:sym;Zarya:120;Cassidy:120:mccree;Moira:120;Doomfist:120;Brigitte:150:brig;Ashe:150;Baptiste:150:bap;Sigma:150;Echo:150;Sojourn:180;Junker Queen:180:jq;Ramattra:210;Lifeweaver:210;Illari:225;Mauga:225;Juno:240;Venture:255;Hazard:270"],
+ ["rt-sf","Name a Street Fighter character","Ryu:15;Ken:15;Chun-Li:20;Guile:30;Blanka:40;Zangief:40;M. Bison:40:bison;Dhalsim:60;E. Honda:60:honda;Akuma:60:gouki;Cammy:60;Sagat:90;Vega:120;Balrog:120;Juri:120;Sakura:150;Dan:150;Luke:150;Dee Jay:180;Fei Long:180;Jamie:180;Kimberly:180;Rashid:180;T. Hawk:210:thawk;Manon:210;Marisa:210;Lily:225;JP:225;A.K.I.:240:aki;Ed:240;Gouken:255;Abigail:270"],
 ]
 .map(([id,t,a]) => ({id, t, a: a.split(";").map(x => { const [n,km,al] = x.split(":"); return [n, +km, al ? al.split("/") : []]; })}));
 function todayCats(CATS, DAYS){ // World Run's categories with 6+ answers, topped up from RT_BANK to 8, the same for everyone today
   const today = dk(new Date()), big = c => c.a.length >= 6, r = rng(DAY*7919+13), mix = a => a.map(c => [r(), c]).sort((x,y) => x[0]-y[0]).map(x => x[1]);
-  const wr = (DAYS[today] ? DAYS[today].map(id => CATS.find(c => c.id===id)).filter(Boolean) : []).filter(big).slice(0, 4);
-  const rest = mix([...CATS.filter(c => c.from<=today && big(c) && !wr.includes(c)), ...RT_BANK]);
-  return mix([...wr, ...rest.slice(0, 8-wr.length)]);
+  const wr = (DAYS[today] ? DAYS[today].map(id => CATS.find(c => c.id===id)).filter(Boolean) : mix(CATS.filter(c => c.from<=today))).filter(big).slice(0, 3);
+  return mix([...wr, ...mix(RT_BANK).slice(0, 8-wr.length)]); // 3 from today's Shorts, the rest from Road Trip's own bank
 }
 async function loadCats(){
   // shortcut: lifts World Run's data block out of index.html so there is one copy; move it to data.js when both games settle.
