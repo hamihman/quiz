@@ -22,15 +22,16 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 #stage::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at center,#0000 55%,#0006)}
 #labels{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
 .lbl.me{display:none}
-#labels.flat .lbl.city b,#labels.flat .lbl.mark b{position:relative;display:block;background:none;border:0;box-shadow:none;padding:0 0 0 24px;font:700 14px Inter,sans-serif;letter-spacing:0;color:#1d2733;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
-#labels.flat .lbl.city b::before{content:"";position:absolute;left:0;top:50%;width:12px;height:12px;margin-top:-9px;border-radius:50%;background:#fff;border:3px solid #2b3440;box-shadow:0 1px 3px #0004}
+#labels.flat .lbl.city b,#labels.flat .lbl.mark b{position:relative;display:block;background:none;border:0;box-shadow:none;padding:0 0 0 19px;font:700 13px Inter,sans-serif;letter-spacing:0;text-transform:none;color:#1d2733;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
+#labels.flat .lbl.city b::before{content:"";position:absolute;left:0;top:50%;width:9px;height:9px;margin-top:-7px;border-radius:50%;background:#fff;border:2.5px solid #2b3440;box-shadow:0 1px 2px #0004}
 #labels.flat .lbl.city.got b::before{background:#c62828;border-color:#fff}
-#labels.flat .lbl.goal b{font-size:16px;color:#c62828}
+#labels.flat .lbl.goal b{font-size:14px;color:#c62828}
 #labels.flat .lbl.city small{display:none}
-#labels.flat .lbl.mark b{font-size:12px;padding-left:4px;color:#6b5a1e}
+#labels.flat .lbl.mark b{font-size:15px;padding:0;text-shadow:none}#labels.flat .lbl.mark span{display:none}
 #labels.flat .lbl.vil{width:9px;height:9px;border-radius:50%;background:#f2c94c;box-shadow:0 0 0 1.5px #fff8;font-size:0;color:transparent;text-shadow:none}
-#labels.flat .lbl.me{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#7a5230;border:3px solid #fff;box-shadow:0 2px 8px #0006;font-size:20px;font-style:normal}
+#labels.flat .lbl.me{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#7a5230;border:3px solid #fff;box-shadow:0 2px 8px #0006;font-size:18px;font-style:normal}
 .lbl{position:absolute;left:0;top:0;white-space:nowrap;text-align:center}
+.lbl.city b,.lbl.mark b{text-transform:uppercase}
 .lbl.city b{display:block;font:400 15px Anton,sans-serif;letter-spacing:.03em;color:#fff;background:#0b1020e0;padding:2px 9px;border-radius:7px;border:2px solid #ffffff30;box-shadow:0 3px 10px #0006}
 .lbl.city.got b{background:var(--acc);border-color:#fff}
 .lbl.city small{display:block;font:800 10px Inter,sans-serif;color:#ffd166;text-shadow:0 1px 3px #000,0 0 2px #000}
@@ -47,8 +48,14 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 .pill{display:flex;align-items:center;gap:8px;font-weight:900;font-size:12px;background:#090c16d0;padding:7px 11px;border-radius:999px;border:1px solid #ffffff22;backdrop-filter:blur(6px);pointer-events:auto}
 .pill a{color:var(--ink);text-decoration:none}
 .sunset{width:18px;height:18px;border-radius:50%;background:linear-gradient(#ffcf5a,var(--sun) 45%,var(--pink))}
-.sign{background:#0f7a3d;border:3px solid #fff;border-radius:8px;padding:3px 9px;font:700 12px/1.2 Inter,sans-serif;color:#fff;text-align:right;box-shadow:0 4px 14px #0008}
-.sign b{font-family:Anton,sans-serif;font-weight:400;font-size:17px;margin-left:6px}
+.sign{display:grid;grid-template-columns:auto auto;gap:2px 16px;background:#0f6b3a;border:3px solid #fff;outline:2px solid #0f6b3a;border-radius:8px;padding:5px 10px;font:800 14px/1.25 Inter,sans-serif;color:#fff;box-shadow:0 4px 14px #0006}
+.sign b{font:700 14px/1.25 ui-monospace,Menlo,Consolas,monospace;text-align:right}
+.tl{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.where{background:#fff;color:#1d2733;border-radius:10px;padding:6px 11px;box-shadow:0 2px 10px #0003;font:800 14px Inter,sans-serif}
+.where small{display:block;font:600 11px Inter,sans-serif;color:#5b6573}
+.seg{position:absolute;right:12px;bottom:64px;z-index:7;display:flex;gap:4px;background:#fff;border-radius:12px;padding:4px;box-shadow:0 2px 10px #0004}
+.seg button{border:0;border-radius:9px;padding:8px 11px;font:800 13px Inter,sans-serif;background:none;color:#1d2733;min-height:36px}
+.seg button.on{background:#1d2733;color:#fff}
 .hud{position:absolute;left:12px;bottom:12px;z-index:7;background:#090c16d0;border:1px solid #ffffff22;border-radius:12px;padding:6px 11px;backdrop-filter:blur(6px)}
 .hud b{font-family:Anton,sans-serif;font-weight:400;font-size:24px;color:#ffd166;display:inline-block;transition:transform .12s}
 .hud b.pop{transform:scale(1.35)}
@@ -129,13 +136,13 @@ input:disabled{opacity:.55}
   <canvas id="cut" aria-hidden="true"></canvas>
   <canvas id="fx" aria-hidden="true"></canvas>
   <div class="top">
-    <div class="pill"><span class="sunset" aria-hidden="true"></span><a href="../index.html">GAMING IN NUMBERS</a></div>
+    <div class="tl"><div class="pill"><span class="sunset" aria-hidden="true"></span><a href="../index.html">GAMING IN NUMBERS</a></div><div class="where" id="where" aria-live="polite"></div></div>
     <div class="sign" id="sign" aria-live="polite"></div>
   </div>
   <div class="world" id="world"></div>
   <div class="hud"><small>Road Trip</small><b id="km">0</b> <span style="color:var(--mute);font-weight:700">/ 1200 km</span></div>
   <button class="cambtn" id="viewbtn" style="bottom:116px;font:900 13px Inter,sans-serif"></button>
-  <button class="cambtn" id="cambtn" aria-label="See the whole map">🗺️</button>
+  <div class="seg" role="group" aria-label="Camera"><button id="segF">Follow</button><button id="segW">Whole route</button></div>
   <button class="snd" id="snd" aria-label="Sound on or off">🔊</button>
 </div>
 <main class="card" id="card"><p class="meta">Loading today's world…</p></main>
@@ -318,7 +325,7 @@ const map = $("map"), fxc = $("fx"), fx = fxc.getContext("2d");
 let W=0, H=0, DPR=1, kmNow = 0, reached = 0, vReached = 0, moving = false, lastKmShown = -1;
 const G3 = {ok:false}, B = {ok:false, veh:{}, mode:null, heading:Math.PI, acts:{}, cur:null, cut:false}, C = {on:false};
 let VIEW = localStorage.getItem("road_view")==="2d" ? "2d" : "3d";
-const camOff = () => VIEW==="2d" ? [0, 70, .01] : [0, 24, 20]; // follow camera: straight down like a paper map, or tilted 3D
+const camOff = () => VIEW==="2d" ? [0, 150, .01] : [0, 24, 20]; // follow camera: straight down like a paper map, or tilted 3D
 function resize(){ DPR = Math.min(2, devicePixelRatio||1); const b = $("stage").getBoundingClientRect(); W=b.width; H=b.height;
   fxc.width=W*DPR; fxc.height=H*DPR;
   for(const [R,cam] of [[G3.R,G3.cam],[C.R,C.cam]]) if(R){ R.setSize(W,H,false); cam.aspect = W/H; cam.updateProjectionMatrix(); } }
@@ -353,9 +360,9 @@ function initWorld(){
   const road = G3.road = new T.Mesh(ribbon(T, 2.7, .04, 3), new T.MeshStandardMaterial({map:rt, roughness:.9, polygonOffset:true, polygonOffsetFactor:-2})); road.receiveShadow = true; s.add(road);
   const mc = document.createElement("canvas"); mc.width = 32; mc.height = 64; const mq = mc.getContext("2d"); mq.fillStyle = "#ffffff"; mq.fillRect(0,0,32,64); mq.fillStyle = "#b3201f"; mq.fillRect(0,0,32,34);
   const mt = new T.CanvasTexture(mc); mt.wrapT = T.RepeatWrapping; mt.minFilter = T.LinearFilter; mt.anisotropy = R.capabilities.getMaxAnisotropy(); /* no mipmaps: red and white must not blur into pink */ G3.roadMat3d = road.material; G3.roadMat2d = new T.MeshBasicMaterial({map:mt, polygonOffset:true, polygonOffsetFactor:-2});
-  G3.road2d = new T.Mesh(ribbon(T, 1.7, .05, 5.5), G3.roadMat2d); s.add(G3.road2d); // the paper map gets a bold route, readable when zoomed out
+  G3.road2d = new T.Mesh(ribbon(T, 1.05, .05, 3.2), G3.roadMat2d); s.add(G3.road2d); // the paper map gets a bold route, readable when zoomed out
   G3.trail = new T.Mesh(ribbon(T, .9, .07, 3), new T.MeshBasicMaterial({color:hex(TH.accent), transparent:true, opacity:.9, polygonOffset:true, polygonOffsetFactor:-4})); s.add(G3.trail);
-  G3.trail2d = new T.Mesh(ribbon(T, 1.7, .09, 3), new T.MeshBasicMaterial({color:0x2f9e5b, polygonOffset:true, polygonOffsetFactor:-4})); s.add(G3.trail2d);
+  G3.trail2d = new T.Mesh(ribbon(T, 1.2, .09, 3), new T.MeshBasicMaterial({color:0x2f9e5b, polygonOffset:true, polygonOffsetFactor:-4})); s.add(G3.trail2d);
   G3.props = new T.Group(); s.add(G3.props); buildProps(T, G3.props); buildLife(T, s);
   // cities: a disc on the road and a flag; the goal gets a golden arch over the road
   const C3 = G3.city3d = new T.Group(); s.add(C3);
@@ -371,8 +378,8 @@ function initWorld(){
   // beacon over the robot so you can find it when zoomed out
   G3.beacon = new T.Mesh(new T.CylinderGeometry(.5,.5,60,12,1,true), new T.MeshBasicMaterial({color:hex(TH.accent), transparent:true, opacity:.22, depthWrite:false})); C3.add(G3.beacon);
   // labels are HTML so the text stays sharp at any zoom
-  G3.labels = [...CITIES.map((c,i) => ({el:label(`<b>${i===CITIES.length-1?"🏆 ":""}${esc(c.name.toUpperCase())}</b><small>${c.km} KM</small>`, "lbl city"+(i===CITIES.length-1?" goal":"")), p:W3(c.x,c.y,5.4), city:c})),
-               ...VILLAGES.map(v => v.mark ? {el:label(`<b>${v.mark.icon} ${esc(v.name.toUpperCase())}</b>`, "lbl mark"), p:W3(v.x,v.y,heightAt(v.x,v.y)+(v.mark.kind==="tower"||v.mark.kind==="loot"?14:8))}
+  G3.labels = [...CITIES.map((c,i) => ({el:label(`<b>${i===CITIES.length-1?"🏆 ":""}${esc(c.name)}</b><small>${c.km} KM</small>`, "lbl city"+(i===CITIES.length-1?" goal":"")), p:W3(c.x,c.y,5.4), city:c})),
+               ...VILLAGES.map(v => v.mark ? {el:label(`<b>${v.mark.icon} <span>${esc(v.name)}</span></b>`, "lbl mark"), p:W3(v.x,v.y,heightAt(v.x,v.y)+(v.mark.kind==="tower"||v.mark.kind==="loot"?14:8))}
                                  : {el:label(esc(v.name.toUpperCase()), "lbl vil"), p:W3(v.x,v.y,heightAt(v.x,v.y)+2.2), vil:true}),
                G3.me = {el:label("<i>🤖</i>", "lbl me"), p:new T.Vector3()}];
   // camera: drag to move, wheel or pinch to zoom; it follows the robot until you move it yourself
@@ -381,7 +388,7 @@ function initWorld(){
   ctl.addEventListener("start", () => { G3.goal = null; if(G3.follow){ G3.follow = false; camBtn(); } });
   ctl.addEventListener("change", () => { const t = ctl.target, cx = clamp(t.x,-WW*K/2,WW*K/2), cz = clamp(t.z,-WH*K/2,WH*K/2); if(cx!==t.x || cz!==t.z){ const d = new T.Vector3(cx-t.x,0,cz-t.z); t.add(d); cam.position.add(d); } });
   const rp = robotPos(); const o = camOff(); cam.position.set(rp.x+o[0], rp.y+o[1], rp.z+o[2]); ctl.target.copy(rp); G3.last = rp.clone(); G3.follow = true;
-  initBot(T, s); initCut(T); G3.ok = true; resize(); applyView();
+  initBot(T, s); initCut(T); G3.ok = true; resize(); applyView(); camBtn();
 }
 // 2D = a black-and-white paper map like Dokle (no 3D trees, houses or life); 3D = the full living world
 function applyView(){ if(!G3.ok) return; const flat = VIEW==="2d";
@@ -562,7 +569,7 @@ function buildLife(T, s){
   VILLAGES.forEach(v => { if(v.mark) for(let n=0,k=0;n<4 && k<50;k++){ const x = v.x+(r()-.5)*50, y = v.y+(r()-.5)*50; if(roadDist(x,y) > 16 && !inWater(x,y,6)){ person(x, y, v.km); n++; } } });
 }
 const robotPos = () => { const [x,y] = at(kmNow); return W3(x, y, 0); };
-function camBtn(){ $("cambtn").textContent = G3.follow ? "🗺️" : "🤖"; $("cambtn").setAttribute("aria-label", G3.follow ? "See the whole map" : "Back to the robot"); }
+function camBtn(){ $("segF").classList.toggle("on", !!G3.follow); $("segW").classList.toggle("on", !G3.follow); $("segF").setAttribute("aria-pressed", !!G3.follow); $("segW").setAttribute("aria-pressed", !G3.follow); }
 function goHome(){ G3.follow = true; G3.goal = {home:true}; camBtn(); }
 function goOverview(){ G3.follow = false; // fit the whole route on screen (like Dokle's "whole route"), a little above the question panel
   const xs = ROUTE.map(p => p[0]), ys = ROUTE.map(p => p[1]), x0 = Math.min(...xs)-110, x1 = Math.max(...xs)+280, y0 = Math.min(...ys)-110, y1 = Math.max(...ys)+110;
@@ -587,11 +594,13 @@ function render3D(dt, t){
   CITIES.forEach((c,i) => { const got = c.km <= kmNow+.5; if(G3.cityMat[i].userData.got !== got){ G3.cityMat[i].userData.got = got; G3.cityMat[i].color.set(got ? TH.accent : "#ffffff"); } });
   const flat = VIEW==="2d"; G3.me.p.copy(rp); if(flat){ const ic = (TIERS.find(t => t[0]===B.mode) || [0,"🤖"])[1]; if(G3.me.ic !== ic) G3.me.el.firstChild.textContent = G3.me.ic = ic; }
   G3.labels.forEach(L => { const [x,y,z] = scr(L.p), hide = z>1 || x<-120 || x>W+120 || y<-40 || y>H+40 || (L.vil && dist>95 && !flat) || (L===G3.me && !flat);
-    L.el.style.display = hide ? "none" : ""; if(!hide) L.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) ${flat ? (L===G3.me || L.vil ? "translate(-50%,-50%)" : "translate(-9px,-50%)") : "translate(-50%,-100%)"}`;
+    L.el.style.display = hide ? "none" : ""; if(!hide) L.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) ${flat ? (L===G3.me || L.vil || !L.city ? "translate(-50%,-50%)" : "translate(-7px,-50%)") : "translate(-50%,-100%)"}`;
     if(L.city) L.el.classList.toggle("got", L.city.km <= kmNow+.5); });
   G3.R.render(G3.scene, cam);
   const next = CITIES.find(c=>c.km>kmNow+.5) || CITIES[CITIES.length-1];
-  $("sign").innerHTML = `${esc(next.name)}<b>${Math.max(0,Math.round(next.km-kmNow))} km</b>`;
+  const nx3 = CITIES.filter(c => c.km > kmNow+.5).slice(0,3), last = [...CITIES].reverse().find(c => c.km <= kmNow+.5) || CITIES[0];
+  const sg = (nx3.length ? nx3 : [CITIES[CITIES.length-1]]).map(c => `<span>${esc(c.name)}</span><b>${Math.max(0,Math.round(c.km-kmNow))} km</b>`).join(""), wh = `${esc(last.name)}<small>${Math.round(kmNow)} km from ${esc(CITIES[0].name)}</small>`;
+  if(sg !== G3.sg){ $("sign").innerHTML = G3.sg = sg; } if(wh !== G3.wh){ $("where").innerHTML = G3.wh = wh; }
   const shown = Math.round(kmNow); if(shown !== lastKmShown){ $("km").textContent = shown; lastKmShown = shown; }
 }
 
@@ -1047,7 +1056,7 @@ new ResizeObserver(resize).observe($("stage")); // the card under the map change
 if(!window.THREE || !THREE.MapControls){ $("card").innerHTML = `<p class="meta">Couldn't load the 3D engine. Check your connection and refresh.</p>`; throw new Error("three.js missing"); }
 $("stage").style.setProperty("--acc", TH.accent);
 paintTerrain(); initWorld();
-$("cambtn").onclick = () => G3.follow ? goOverview() : goHome();
+$("segF").onclick = goHome; $("segW").onclick = goOverview;
 const viewBtn = () => { $("viewbtn").textContent = VIEW==="3d" ? "2D" : "3D"; $("viewbtn").setAttribute("aria-label", `Switch to ${VIEW==="3d" ? "2D map" : "3D"} view`); };
 $("viewbtn").onclick = () => { VIEW = VIEW==="3d" ? "2d" : "3d"; localStorage.setItem("road_view", VIEW); viewBtn(); applyView(); G3.follow ? goHome() : goOverview(); };
 viewBtn();
