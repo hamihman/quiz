@@ -214,16 +214,16 @@ const inWater = (x,y,pad=0) => (LOOK==="neon" && x > coastX(y)-pad) || LAKES.som
 
 // ---- ground texture, painted once (colours, grain, beaches, lake rims); everything else is real 3D ----
 const TS = 1.6, terrain = document.createElement("canvas"); terrain.width = WW*TS; terrain.height = WH*TS;
-function paintTerrain(){
-  const g = terrain.getContext("2d"), r = rng(DAY*7919+3); g.scale(TS,TS);
-  g.fillStyle = TH.ground[0]; g.fillRect(0,0,WW,WH);
+function paintTerrain(cv = terrain, img){ // img: the AI-painted 2D map art; coast and lakes still come from the game so they match the route
+  const g = cv.getContext("2d"), r = rng(DAY*7919+3); g.setTransform(TS,0,0,TS,0,0);
+  if(img) g.drawImage(img, 0, 0, WW, WH); else { g.fillStyle = TH.ground[0]; g.fillRect(0,0,WW,WH);
   for(let i=0;i<46;i++){ const x=r()*WW, y=r()*WH, s=140+r()*240, c = TH.ground[1+(i%2)], gr = g.createRadialGradient(x,y,0,x,y,s); gr.addColorStop(0,c+"cc"); gr.addColorStop(1,c+"00"); g.fillStyle=gr; g.fillRect(x-s,y-s,s*2,s*2); }
-  for(let i=0;i<5000;i++){ g.fillStyle = i%2 ? "#ffffff12" : "#00000012"; g.fillRect(r()*WW, r()*WH, 2, 2); }
+  for(let i=0;i<5000;i++){ g.fillStyle = i%2 ? "#ffffff12" : "#00000012"; g.fillRect(r()*WW, r()*WH, 2, 2); } }
   if(LOOK==="neon"){ const coast = dx => { g.beginPath(); g.moveTo(WW+60,0); for(let y=0;y<=WH;y+=10) g.lineTo(coastX(y)+dx,y); g.lineTo(WW+60,WH); g.closePath(); };
     coast(-30); g.fillStyle="#f3dca0"; g.fill(); coast(14); g.fillStyle=TH.water; g.fill(); }
   LAKES.forEach(([x,y,rr]) => { g.fillStyle = TH.rim || (LOOK==="desert" ? "#7fb96a" : "#ffffff"); g.beginPath(); g.ellipse(x,y,rr+16,(rr+16)*.7,0,0,7); g.fill(); g.fillStyle = TH.water; g.beginPath(); g.ellipse(x,y,rr,rr*.7,0,0,7); g.fill(); });
   // a soft worn verge along the road
-  g.lineCap = g.lineJoin = "round"; g.beginPath(); ROUTE.forEach((p,k)=> k ? g.lineTo(p[0],p[1]) : g.moveTo(p[0],p[1])); g.strokeStyle = shade(TH.ground[2], -.08); g.globalAlpha = .5; g.lineWidth = 46; g.stroke(); g.globalAlpha = 1;
+  g.lineCap = g.lineJoin = "round"; g.beginPath(); ROUTE.forEach((p,k)=> k ? g.lineTo(p[0],p[1]) : g.moveTo(p[0],p[1])); g.strokeStyle = img ? "#fff" : shade(TH.ground[2], -.08); g.globalAlpha = img ? .85 : .5; g.lineWidth = img ? 40 : 46; // on the busy 2D art the road needs a bright border g.stroke(); g.globalAlpha = 1;
 }
 function shade(h, k){ const n=hex(h); const f = v => clamp(Math.round(k<0 ? v*(1+k) : v+(255-v)*k),0,255); return `rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`; }
 
@@ -266,7 +266,9 @@ function initWorld(){
   for(let i=0;i<P.count;i++){ const X = P.getX(i), Z = P.getZ(i), mx = X/K+WW/2, my = Z/K+WH/2; P.setY(i, heightAt(mx,my)); U.setXY(i, mx/WW, 1-my/WH); }
   g.computeVertexNormals();
   const tex = new T.CanvasTexture(terrain); tex.encoding = T.sRGBEncoding; tex.anisotropy = R.capabilities.getMaxAnisotropy();
-  const ground = new T.Mesh(g, new T.MeshStandardMaterial({map:tex, roughness:1})); ground.receiveShadow = true; s.add(ground);
+  const ground = G3.ground = new T.Mesh(g, new T.MeshStandardMaterial({map:tex, roughness:1})); ground.receiveShadow = true; s.add(ground); G3.tex3d = tex;
+  const art = new Image(); art.onload = () => { const cv = document.createElement("canvas"); cv.width = terrain.width; cv.height = terrain.height; paintTerrain(cv, art);
+    G3.tex2d = new T.CanvasTexture(cv); G3.tex2d.encoding = T.sRGBEncoding; G3.tex2d.anisotropy = tex.anisotropy; G3.tex2d.wrapS = G3.tex2d.wrapT = T.MirroredRepeatWrapping; applyView(); }; art.src = `maps/${TH.id}.jpg`;
   const water = new T.Mesh(new T.PlaneGeometry(SW+400, SD+400), new T.MeshStandardMaterial({color:hex(TH.water), roughness:.15, metalness:.2, transparent:true, opacity:.85}));
   water.rotation.x = -Math.PI/2; water.position.y = -.35; s.add(water);
   // road ribbon with its own crisp texture, plus the glowing trail of where you've been
@@ -276,7 +278,7 @@ function initWorld(){
   const rt = new T.CanvasTexture(rc); rt.wrapT = T.RepeatWrapping; rt.encoding = T.sRGBEncoding; rt.anisotropy = R.capabilities.getMaxAnisotropy();
   const road = new T.Mesh(ribbon(T, 2.7, .04, 3), new T.MeshStandardMaterial({map:rt, roughness:.9, polygonOffset:true, polygonOffsetFactor:-2})); road.receiveShadow = true; s.add(road);
   G3.trail = new T.Mesh(ribbon(T, .9, .07, 3), new T.MeshBasicMaterial({color:hex(TH.accent), transparent:true, opacity:.9, polygonOffset:true, polygonOffsetFactor:-4})); s.add(G3.trail);
-  buildProps(T, s);
+  G3.props = new T.Group(); s.add(G3.props); buildProps(T, G3.props);
   // cities: a disc on the road and a flag; the goal gets a golden arch over the road
   G3.cityMat = CITIES.map((c,i) => {
     const p = W3(c.x, c.y), m = new T.MeshStandardMaterial({color:0xffffff, roughness:.6});
@@ -299,8 +301,10 @@ function initWorld(){
   ctl.addEventListener("start", () => { G3.goal = null; if(G3.follow){ G3.follow = false; camBtn(); } });
   ctl.addEventListener("change", () => { const t = ctl.target, cx = clamp(t.x,-55,55), cz = clamp(t.z,-125,125); if(cx!==t.x || cz!==t.z){ const d = new T.Vector3(cx-t.x,0,cz-t.z); t.add(d); cam.position.add(d); } });
   const rp = robotPos(); const o = camOff(); cam.position.set(rp.x+o[0], rp.y+o[1], rp.z+o[2]); ctl.target.copy(rp); G3.last = rp.clone(); G3.follow = true;
-  initBot(T, s); initCut(T); G3.ok = true; resize();
+  initBot(T, s); initCut(T); G3.ok = true; resize(); applyView();
 }
+// 2D = a painted picture map like a paper atlas (no 3D trees or houses); 3D = the full world
+function applyView(){ if(!G3.ok) return; const flat = VIEW==="2d" && G3.tex2d; G3.props.visible = !flat; G3.ground.material.map = flat ? G3.tex2d : G3.tex3d; G3.ground.material.needsUpdate = true; }
 function label(html, cls){ const el = document.createElement("div"); el.className = cls; el.innerHTML = html; $("labels").appendChild(el); return el; }
 function ribbon(T, width, y, vScale){
   const n = ROUTE.length, pos = new Float32Array(n*6), uv = new Float32Array(n*4), idx = []; let L = 0;
@@ -824,7 +828,7 @@ $("stage").style.setProperty("--acc", TH.accent);
 paintTerrain(); initWorld();
 $("cambtn").onclick = () => G3.follow ? goOverview() : goHome();
 const viewBtn = () => { $("viewbtn").textContent = VIEW==="3d" ? "2D" : "3D"; $("viewbtn").setAttribute("aria-label", `Switch to ${VIEW==="3d" ? "2D map" : "3D"} view`); };
-$("viewbtn").onclick = () => { VIEW = VIEW==="3d" ? "2d" : "3d"; localStorage.setItem("road_view", VIEW); viewBtn(); G3.follow ? goHome() : goOverview(); };
+$("viewbtn").onclick = () => { VIEW = VIEW==="3d" ? "2d" : "3d"; localStorage.setItem("road_view", VIEW); viewBtn(); applyView(); G3.follow ? goHome() : goOverview(); };
 viewBtn();
 const clock = new THREE.Clock();
 (function frame(){ const dt = Math.min(.05, clock.getDelta()); render3D(dt, clock.elapsedTime); drawFx(); requestAnimationFrame(frame); })();
