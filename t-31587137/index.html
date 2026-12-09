@@ -21,6 +21,15 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 #map{cursor:grab;touch-action:none}
 #stage::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at center,#0000 55%,#0006)}
 #labels{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.lbl.me{display:none}
+#labels.flat .lbl.city b,#labels.flat .lbl.mark b{position:relative;display:block;background:none;border:0;box-shadow:none;padding:0 0 0 24px;font:700 14px Inter,sans-serif;letter-spacing:0;color:#1d2733;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
+#labels.flat .lbl.city b::before{content:"";position:absolute;left:0;top:50%;width:12px;height:12px;margin-top:-9px;border-radius:50%;background:#fff;border:3px solid #2b3440;box-shadow:0 1px 3px #0004}
+#labels.flat .lbl.city.got b::before{background:#c62828;border-color:#fff}
+#labels.flat .lbl.goal b{font-size:16px;color:#c62828}
+#labels.flat .lbl.city small{display:none}
+#labels.flat .lbl.mark b{font-size:12px;padding-left:4px;color:#6b5a1e}
+#labels.flat .lbl.vil{width:9px;height:9px;border-radius:50%;background:#f2c94c;box-shadow:0 0 0 1.5px #fff8;font-size:0;color:transparent;text-shadow:none}
+#labels.flat .lbl.me{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#7a5230;border:3px solid #fff;box-shadow:0 2px 8px #0006;font-size:20px;font-style:normal}
 .lbl{position:absolute;left:0;top:0;white-space:nowrap;text-align:center}
 .lbl.city b{display:block;font:400 15px Anton,sans-serif;letter-spacing:.03em;color:#fff;background:#0b1020e0;padding:2px 9px;border-radius:7px;border:2px solid #ffffff30;box-shadow:0 3px 10px #0006}
 .lbl.city.got b{background:var(--acc);border-color:#fff}
@@ -183,23 +192,35 @@ const TH = THEMES.find(t => t.id === new URLSearchParams(location.search).get("w
 const WW = 2000, WH = 2400, CITY_KM = [0,170,340,510,680,850,1020,1200];
 const coastX = y => WW - 170 + Math.sin(y/170)*34 + Math.sin(y/53)*9;
 const names = shuffle(TH.names, R0);
-// cities swing back and forth across the whole map (left, right, left...) while the trip works its way from one end to the other,
-// like a long road trip zigzagging through a country; jitter and the mid-leg bends keep it from looking ruled
+// cities wander across the map like a real road trip (Dokle-style): each leg turns at most ~75° from the last, keeps clear of
+// earlier towns AND of the road already drawn (so the route never crosses itself), and drifts away from the start
 const CITIES = [];
-{ const XR = LOOK==="neon" ? WW-480 : WW-240, flipY = R0()<.5, left = R0()<.5, n = CITY_KM.length;
-  CITY_KM.forEach((km,i) => { const side = (i%2===0) === left, f = i/(n-1);
-    const x = side ? 260 + R0()*360 : XR - R0()*360, y0 = 300 + f*(WH-600) + (i && i<n-1 ? (R0()-.5)*100 : 0), y = flipY ? WH-y0 : y0;
-    CITIES.push({km, name: i===0 ? "Spawn Point" : i===n-1 ? TH.goal : names[i-1], x, y}); }); }
+{ const XR = LOOK==="neon" ? WW-480 : WW-240, M = 240, segD = (px,py,ax,ay,bx,by) => { const dx = bx-ax, dy = by-ay, t = clamp(((px-ax)*dx + (py-ay)*dy)/(dx*dx+dy*dy||1), 0, 1); return Math.hypot(px-ax-dx*t, py-ay-dy*t); };
+  const legGap = (x0,y0,x1,y1) => { let m = 1e9; for(let i=1;i<CITIES.length-1;i++){ const p = CITIES[i-1], q = CITIES[i]; for(let f=0;f<=1;f+=.1){ m = Math.min(m, segD(x0+(x1-x0)*f, y0+(y1-y0)*f, p.x,p.y,q.x,q.y), segD(p.x+(q.x-p.x)*f, p.y+(q.y-p.y)*f, x0,y0,x1,y1)); } } return m; };
+  for(let attempt=0; attempt<40; attempt++){ CITIES.length = 0; let stuck = false;
+  const corner = R0()*4|0; let x = corner&1 ? XR-150-R0()*250 : M+60+R0()*250, y = corner&2 ? WH-M-100-R0()*250 : M+100+R0()*250, a = Math.atan2(WH/2-y, (XR+M)/2-x) + (R0()-.5)*1.4;
+  CITY_KM.forEach((km,i) => { if(stuck) return;
+    if(i){ let best = null;
+      for(let t=0;t<300 && !(best && t>=120);t++){ const lax = t<120 ? 1 : t<220 ? .75 : .55, a2 = a + (R0()-.5)*(t<200 ? 2.6 : 4.2), d = 370+R0()*200, nx = x+Math.cos(a2)*d, ny = y+Math.sin(a2)*d;
+        if(nx<M || nx>XR || ny<M || ny>WH-M) continue;
+        const room = Math.min(...CITIES.map(c => Math.hypot(c.x-nx, c.y-ny))), gap = legGap(x,y,nx,ny);
+        if(room < 260*lax || gap < 170*lax) continue;
+        const turn = Math.abs(((a2-a+Math.PI*3) % (Math.PI*2)) - Math.PI), score = Math.min(room, 420) + Math.min(gap, 300)*.6 + Math.hypot(nx-CITIES[0].x, ny-CITIES[0].y)*.24 + Math.min(turn, 1.3)*70 + R0()*80; /* turning is rewarded so the trip wanders like Dokle's */
+        if(!best || score > best.score) best = {x:nx, y:ny, a:a2, score}; }
+      if(best){ x = best.x; y = best.y; a = best.a; }
+      else { stuck = true; return; } } // boxed in: start the whole trip again from another corner
+    CITIES.push({km, name: i===0 ? "Spawn Point" : i===CITY_KM.length-1 ? TH.goal : names[i-1], x, y}); });
+  if(!stuck) break; } }
 
 // smooth route through the cities; ROUTE[k] is the point at km k
 // centripetal Catmull-Rom: no loops or overshoot at the hairpins where the zigzag turns back
 function catmull(p0,p1,p2,p3,t){ const d = (a,b) => Math.max(1e-3, Math.hypot(b[0]-a[0], b[1]-a[1])**.5), t1 = d(p0,p1), t2 = t1+d(p1,p2), t3 = t2+d(p2,p3), u = t1 + (t2-t1)*t;
   const L = (a,b,ta,tb) => [0,1].map(j => ((tb-u)*a[j] + (u-ta)*b[j])/(tb-ta)), A1 = L(p0,p1,0,t1), A2 = L(p1,p2,t1,t2), A3 = L(p2,p3,t2,t3), B1 = L(A1,A2,0,t2), B2 = L(A2,A3,t1,t3);
   return L(B1,B2,t1,t2); }
-// one gentle bend on every leg so the road curves like a real highway
+// two small wiggles on every leg so the road follows the land like a real one
 const CP = [], CK = [], XB = LOOK==="neon" ? WW-380 : WW-150, ROUTE = [];
 CITIES.forEach((c,i) => { if(i){ const p = CITIES[i-1], dx = c.x-p.x, dy = c.y-p.y, L = Math.hypot(dx,dy)||1;
-    [1/2].forEach(f => { const off = Math.sign(dx || 1)*Math.sign(c.y - CITIES[0].y || 1)*(.4+R0()*.6)*Math.min(110, L*.12); /* every leg bulges the way the trip is heading, so neighbouring legs never cross */ CP.push([clamp(p.x+dx*f - dy/L*off, 150, XB), clamp(p.y+dy*f + dx/L*off, 150, WH-150)]); CK.push(Math.round(p.km + (c.km-p.km)*f)); }); }
+    [1/3, 2/3].forEach(f => { const off = (R0()-.5)*2*Math.min(40, L*.09); /* a small wiggle, like a road following the land */ CP.push([clamp(p.x+dx*f - dy/L*off, 150, XB), clamp(p.y+dy*f + dx/L*off, 150, WH-150)]); CK.push(Math.round(p.km + (c.km-p.km)*f)); }); }
   CP.push([c.x, c.y]); CK.push(c.km); });
 for(let i=0;i<CP.length-1;i++){
   const p0=CP[Math.max(0,i-1)], p1=CP[i], p2=CP[i+1], p3=CP[Math.min(CP.length-1,i+2)], a=CK[i], b=CK[i+1];
@@ -239,19 +260,39 @@ function paintTerrain(){
 }
 // 2D: Dokle-style grey shaded relief (hills lit from the north-west) with dark water and nothing else; the route and towns sit on top
 function paintMono(cv, P, nx, ny, SW, SD){
-  const sh = document.createElement("canvas"); sh.width = nx+1; sh.height = ny+1; const sg = sh.getContext("2d"), im = sg.createImageData(nx+1, ny+1), dx = SW/nx, dz = SD/ny;
+  const Q = 2, px = nx, PY = (i,j) => { const x = clamp(i/Q,0,px), y = clamp(j/Q,0,ny/Q*0+ny), x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(px,x0+1), y1 = Math.min(ny,y0+1), fx = x-x0, fy = y-y0, g = (a,b) => P.getY(b*(px+1)+a);
+    return (g(x0,y0)*(1-fx) + g(x1,y0)*fx)*(1-fy) + (g(x0,y1)*(1-fx) + g(x1,y1)*fx)*fy; }; /* the relief is drawn at twice the terrain grid so hills stay crisp */
+  ny *= Q; nx *= Q;
+  const sh = document.createElement("canvas"); sh.width = nx+1; sh.height = ny+1; const sg = sh.getContext("2d"), im = sg.createImageData(nx+1, ny+1), lt = sg.createImageData(nx+1, ny+1), dx = SW/nx, dz = SD/ny;
   // own ridged fractal relief: the 3D terrain is smooth sine waves, which shade into stripes
   const rr = rng(DAY*313+7), N = 64, lat = Float32Array.from({length:N*N}, rr), sm = t => t*t*(3-2*t);
   const vn = (x,y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = sm(x-xi), fy = sm(y-yi), L = (a,b) => lat[((b%N+N)%N)*N + ((a%N+N)%N)];
     return L(xi,yi)*(1-fx)*(1-fy) + L(xi+1,yi)*fx*(1-fy) + L(xi,yi+1)*(1-fx)*fy + L(xi+1,yi+1)*fx*fy; };
   const hf = new Float32Array((nx+1)*(ny+1));
-  for(let j=0;j<=ny;j++) for(let i=0;i<=nx;i++){ let h = 0, a = 1, f = 2.6/nx; for(let o=0;o<6;o++, a*=.42, f*=2.03) h += a*(1-Math.abs(vn(i*f+o*17, j*f+o*31)*2-1)); const mask = sm(clamp(vn(i*1.4/nx+40, j*1.4/nx+40)*1.6-.3, 0, 1)); hf[j*(nx+1)+i] = h*h*(4+30*mask) + P.getY(j*(nx+1)+i)*.25; }
+  for(let j=0;j<=ny;j++) for(let i=0;i<=nx;i++){ let h = 0, a = 1, f = 2.6/nx; for(let o=0;o<6;o++, a*=.42, f*=2.03) h += a*(1-Math.abs(vn(i*f+o*17, j*f+o*31)*2-1)); const mask = sm(clamp(vn(i*1.4/nx+40, j*1.4/nx+40)*1.6-.3, 0, 1)); hf[j*(nx+1)+i] = h*h*(4+30*mask) + PY(i, j)*.25; }
   const H = (i,j) => hf[clamp(j,0,ny)*(nx+1) + clamp(i,0,nx)];
   for(let j=0;j<=ny;j++) for(let i=0;i<=nx;i++){ const gx = (H(i+1,j)-H(i-1,j))/(2*dx), gz = (H(i,j+1)-H(i,j-1))/(2*dz);
-    const v = clamp(160 + ((.55*gx + .7 + .45*gz)/Math.hypot(gx,1,gz) - .7)*120, 80, 225), o = (j*(nx+1)+i)*4; im.data[o] = v; im.data[o+1] = v+2; im.data[o+2] = v+6; im.data[o+3] = 255; }
-  sg.putImageData(im, 0, 0);
-  const g = cv.getContext("2d"), M2 = cv.width/(SW/K); g.setTransform(M2,0,0,M2,(SW/2/K-WW/2)*M2,(SD/2/K-WH/2)*M2); g.imageSmoothingEnabled = true; /* canvas spans the whole ground plane, not just the map */ g.drawImage(sh, -SW/2/K + WW/2, -SD/2/K + WH/2, SW/K, SD/K);
-  const water = shape => { shape(); g.fillStyle = "#8d98a3"; g.fill(); g.strokeStyle = "#5d6670"; g.lineWidth = 1.5; g.stroke(); };
+    const v = clamp(160 + ((.55*gx + .7 + .45*gz)/Math.hypot(gx,1,gz) - .7)*120, 80, 225), o = (j*(nx+1)+i)*4, u = clamp((v-100)/110, 0, 1); im.data[o] = v; im.data[o+1] = v+2; im.data[o+2] = v+6; im.data[o+3] = 255;
+    lt.data[o] = 150+u*103; lt.data[o+1] = 166+u*88; lt.data[o+2] = 194+u*61; lt.data[o+3] = 255; } // snowy white hills with blue-grey shadows
+  sg.putImageData(lt, 0, 0); const light = document.createElement("canvas"); light.width = nx+1; light.height = ny+1; light.getContext("2d").drawImage(sh, 0, 0); sg.putImageData(im, 0, 0);
+  const g = cv.getContext("2d"), M2 = cv.width/(SW/K); g.setTransform(M2,0,0,M2,(SW/2/K-WW/2)*M2,(SD/2/K-WH/2)*M2); g.imageSmoothingEnabled = true; /* canvas spans the whole ground plane, not just the map */ g.drawImage(light, -SW/2/K + WW/2, -SD/2/K + WH/2, SW/K, SD/K);
+  // the "country": a dashed border around the whole trip, lightly tinted blue, with made-up neighbours outside it
+  const cx = ROUTE.reduce((t,p) => t+p[0], 0)/ROUTE.length, cy = ROUTE.reduce((t,p) => t+p[1], 0)/ROUTE.length, NB = 96, rad = new Array(NB).fill(0);
+  ROUTE.forEach(([x,y]) => { const k = Math.floor(((Math.atan2(y-cy, x-cx)+Math.PI)/(2*Math.PI))*NB) % NB; rad[k] = Math.max(rad[k], Math.hypot(x-cx, y-cy)); });
+  const rs = rad.map((_,k) => { let m = 0; for(let d=-6; d<=6; d++) m = Math.max(m, rad[(k+d+NB)%NB]); return m + 210 + Math.sin(k*1.7)*22 + Math.sin(k*.53)*30; });
+  const bp = rs.map((r,k) => { const a = k/NB*2*Math.PI - Math.PI; return [clamp(cx+Math.cos(a)*r, 30, WW-30), clamp(cy+Math.sin(a)*r, 30, WH-30)]; });
+  g.beginPath(); bp.forEach(([x,y],k) => k ? g.lineTo(x,y) : g.moveTo(x,y)); g.closePath(); g.fillStyle = "rgba(160,195,235,.22)"; g.fill();
+  g.setLineDash([12,8]); g.strokeStyle = "#7f8b98"; g.lineWidth = 2.5; g.stroke(); g.setLineDash([]);
+  const rr2 = rng(DAY*71+3), NBR = shuffle(["LAG LANDS","NOOB VALLEY","AFK REPUBLIC","PATCH NOTES","LOBBY KINGDOM","SERVER WEST","RESPAWN COAST","LOADING SCREEN"], rr2), placed = [];
+  g.font = "700 34px Inter, sans-serif"; g.fillStyle = "#8a95a2"; g.textAlign = "center"; g.textBaseline = "middle";
+  for(let t=0; t<200 && placed.length<3; t++){ const k = rr2()*NB|0, a = k/NB*2*Math.PI - Math.PI, r = rs[k]+260, x = cx+Math.cos(a)*r, y = cy+Math.sin(a)*r;
+    if(x<220 || x>WW-220 || y<120 || y>WH-120 || inWater(x,y,60) || placed.some(q => Math.hypot(q[0]-x, q[1]-y) < 700)) continue;
+    placed.push([x,y]); g.fillText(NBR[placed.length-1].split("").join(" "), x, y); }
+  // rivers: thin blue lines meandering across the land
+  g.strokeStyle = "#8fb2d4"; g.lineWidth = 2.2; g.lineJoin = "round";
+  for(let i=0;i<3;i++){ let x = rr2()*WW, y = i%2 ? -20 : WH+20, a = i%2 ? Math.PI/2 : -Math.PI/2; g.beginPath(); g.moveTo(x,y);
+    for(let k=0;k<160 && y>-40 && y<WH+40 && x>-40 && x<WW+40 && !inWater(x,y);k++){ a += (rr2()-.5)*.7; a += ((i%2 ? Math.PI/2 : -Math.PI/2) - a)*.08; x += Math.cos(a)*18; y += Math.sin(a)*18; g.lineTo(x,y); } g.stroke(); }
+  const water = shape => { shape(); g.fillStyle = "#b4cfe8"; g.fill(); g.strokeStyle = "#8fb0cf"; g.lineWidth = 2; g.stroke(); };
   if(LOOK==="neon") water(() => { g.beginPath(); g.moveTo(WW+700,-700); for(let y=-700;y<=WH+700;y+=10) g.lineTo(coastX(y),y); g.lineTo(WW+700,WH+700); g.closePath(); });
   LAKES.forEach(([x,y,rr]) => water(() => { g.beginPath(); g.ellipse(x,y,rr,rr*.7,0,0,7); }));
   return sh;
@@ -301,7 +342,7 @@ function initWorld(){
   const mono = document.createElement("canvas"); mono.width = Math.round(SW/K*.8); mono.height = Math.round(SD/K*.8); const relief = paintMono(mono, P, 260, 300, SW, SD);
   { const g = terrain.getContext("2d"); g.save(); g.setTransform(TS,0,0,TS,0,0); g.globalCompositeOperation = "overlay"; g.globalAlpha = .55; g.drawImage(relief, -SW/2/K + WW/2, -SD/2/K + WH/2, SW/K, SD/K); g.restore(); tex.needsUpdate = true; } // hill shading gives the 3D ground real-looking detail
   const t2 = new T.CanvasTexture(mono); t2.encoding = T.sRGBEncoding; t2.anisotropy = tex.anisotropy; t2.repeat.set(WW*K/SW, WH*K/SD); t2.offset.set(.5-WW*K/(2*SW), .5-WH*K/(2*SD)); // ground UVs are map-based
-  G3.mat3d = ground.material; G3.mat2d = new T.MeshBasicMaterial({map:t2}); G3.sky = sky; G3.paper = new T.Color(0x5e6166);
+  G3.mat3d = ground.material; G3.mat2d = new T.MeshBasicMaterial({map:t2}); G3.sky = sky; G3.paper = new T.Color(0xe6edf4);
   const water = new T.Mesh(new T.PlaneGeometry(SW+400, SD+400), new T.MeshStandardMaterial({color:hex(TH.water), roughness:.15, metalness:.2, transparent:true, opacity:.85}));
   water.rotation.x = -Math.PI/2; water.position.y = -.35; s.add(water); G3.water = water;
   // road ribbon with its own crisp texture, plus the glowing trail of where you've been
@@ -310,28 +351,30 @@ function initWorld(){
   q.fillStyle = TH.curb; q.fillRect(0,0,6,128); q.fillRect(58,0,6,128); q.fillStyle = TH.line; q.fillRect(30,0,4,60);
   const rt = new T.CanvasTexture(rc); rt.wrapT = T.RepeatWrapping; rt.encoding = T.sRGBEncoding; rt.anisotropy = R.capabilities.getMaxAnisotropy();
   const road = G3.road = new T.Mesh(ribbon(T, 2.7, .04, 3), new T.MeshStandardMaterial({map:rt, roughness:.9, polygonOffset:true, polygonOffsetFactor:-2})); road.receiveShadow = true; s.add(road);
-  const mc = document.createElement("canvas"); mc.width = 32; mc.height = 64; const mq = mc.getContext("2d"); mq.fillStyle = "#111"; mq.fillRect(0,0,32,64); mq.fillStyle = "#f2f2f2"; mq.fillRect(5,0,22,64);
-  const mt = new T.CanvasTexture(mc); mt.wrapT = T.RepeatWrapping; G3.roadMat3d = road.material; G3.roadMat2d = new T.MeshBasicMaterial({map:mt, polygonOffset:true, polygonOffsetFactor:-2});
-  G3.road2d = new T.Mesh(ribbon(T, 3.4, .05, 7), G3.roadMat2d); s.add(G3.road2d); // the paper map gets a bold route, readable when zoomed out
+  const mc = document.createElement("canvas"); mc.width = 32; mc.height = 64; const mq = mc.getContext("2d"); mq.fillStyle = "#ffffff"; mq.fillRect(0,0,32,64); mq.fillStyle = "#b3201f"; mq.fillRect(0,0,32,34);
+  const mt = new T.CanvasTexture(mc); mt.wrapT = T.RepeatWrapping; mt.minFilter = T.LinearFilter; mt.anisotropy = R.capabilities.getMaxAnisotropy(); /* no mipmaps: red and white must not blur into pink */ G3.roadMat3d = road.material; G3.roadMat2d = new T.MeshBasicMaterial({map:mt, polygonOffset:true, polygonOffsetFactor:-2});
+  G3.road2d = new T.Mesh(ribbon(T, 1.7, .05, 5.5), G3.roadMat2d); s.add(G3.road2d); // the paper map gets a bold route, readable when zoomed out
   G3.trail = new T.Mesh(ribbon(T, .9, .07, 3), new T.MeshBasicMaterial({color:hex(TH.accent), transparent:true, opacity:.9, polygonOffset:true, polygonOffsetFactor:-4})); s.add(G3.trail);
-  G3.trail2d = new T.Mesh(ribbon(T, 1.9, .09, 3), G3.trail.material); s.add(G3.trail2d);
+  G3.trail2d = new T.Mesh(ribbon(T, 1.7, .09, 3), new T.MeshBasicMaterial({color:0x2f9e5b, polygonOffset:true, polygonOffsetFactor:-4})); s.add(G3.trail2d);
   G3.props = new T.Group(); s.add(G3.props); buildProps(T, G3.props); buildLife(T, s);
   // cities: a disc on the road and a flag; the goal gets a golden arch over the road
+  const C3 = G3.city3d = new T.Group(); s.add(C3);
   G3.cityMat = CITIES.map((c,i) => {
     const p = W3(c.x, c.y), m = new T.MeshStandardMaterial({color:0xffffff, roughness:.6});
-    const disc = new T.Mesh(new T.CylinderGeometry(1.7,1.7,.14,28), m); disc.position.copy(p).setY(.08); disc.receiveShadow = true; s.add(disc);
-    const side = c.x > WW*.6 ? 1 : -1, pole = new T.Mesh(new T.CylinderGeometry(.08,.08,4.4,6), new T.MeshStandardMaterial({color:0xdddddd})); pole.position.copy(p).add(new T.Vector3(side*2.9, 2.2, 0)); pole.castShadow = true; s.add(pole);
-    const flag = new T.Mesh(new T.BoxGeometry(1.5,.9,.06), m); flag.position.copy(pole.position).add(new T.Vector3(-side*.78, 1.7, 0)); flag.castShadow = true; s.add(flag);
+    const disc = new T.Mesh(new T.CylinderGeometry(1.7,1.7,.14,28), m); disc.position.copy(p).setY(.08); disc.receiveShadow = true; C3.add(disc);
+    const side = c.x > WW*.6 ? 1 : -1, pole = new T.Mesh(new T.CylinderGeometry(.08,.08,4.4,6), new T.MeshStandardMaterial({color:0xdddddd})); pole.position.copy(p).add(new T.Vector3(side*2.9, 2.2, 0)); pole.castShadow = true; C3.add(pole);
+    const flag = new T.Mesh(new T.BoxGeometry(1.5,.9,.06), m); flag.position.copy(pole.position).add(new T.Vector3(-side*.78, 1.7, 0)); flag.castShadow = true; C3.add(flag);
     if(i === CITIES.length-1){ const gold = new T.MeshStandardMaterial({color:0xffc93c, metalness:.6, roughness:.3, emissive:0x553300});
-      [-2.2,2.2].forEach(x => { const b = new T.Mesh(new T.BoxGeometry(.6,5,.6), gold); b.position.copy(p).add(new T.Vector3(x,2.5,0)); b.castShadow = true; s.add(b); });
-      const top = new T.Mesh(new T.BoxGeometry(5.6,.9,.7), gold); top.position.copy(p).setY(5.2); top.castShadow = true; s.add(top); }
+      [-2.2,2.2].forEach(x => { const b = new T.Mesh(new T.BoxGeometry(.6,5,.6), gold); b.position.copy(p).add(new T.Vector3(x,2.5,0)); b.castShadow = true; C3.add(b); });
+      const top = new T.Mesh(new T.BoxGeometry(5.6,.9,.7), gold); top.position.copy(p).setY(5.2); top.castShadow = true; C3.add(top); }
     return m; });
   // beacon over the robot so you can find it when zoomed out
-  G3.beacon = new T.Mesh(new T.CylinderGeometry(.5,.5,60,12,1,true), new T.MeshBasicMaterial({color:hex(TH.accent), transparent:true, opacity:.22, depthWrite:false})); s.add(G3.beacon);
+  G3.beacon = new T.Mesh(new T.CylinderGeometry(.5,.5,60,12,1,true), new T.MeshBasicMaterial({color:hex(TH.accent), transparent:true, opacity:.22, depthWrite:false})); C3.add(G3.beacon);
   // labels are HTML so the text stays sharp at any zoom
   G3.labels = [...CITIES.map((c,i) => ({el:label(`<b>${i===CITIES.length-1?"🏆 ":""}${esc(c.name.toUpperCase())}</b><small>${c.km} KM</small>`, "lbl city"+(i===CITIES.length-1?" goal":"")), p:W3(c.x,c.y,5.4), city:c})),
                ...VILLAGES.map(v => v.mark ? {el:label(`<b>${v.mark.icon} ${esc(v.name.toUpperCase())}</b>`, "lbl mark"), p:W3(v.x,v.y,heightAt(v.x,v.y)+(v.mark.kind==="tower"||v.mark.kind==="loot"?14:8))}
-                                 : {el:label(esc(v.name.toUpperCase()), "lbl vil"), p:W3(v.x,v.y,heightAt(v.x,v.y)+2.2), vil:true})];
+                                 : {el:label(esc(v.name.toUpperCase()), "lbl vil"), p:W3(v.x,v.y,heightAt(v.x,v.y)+2.2), vil:true}),
+               G3.me = {el:label("<i>🤖</i>", "lbl me"), p:new T.Vector3()}];
   // camera: drag to move, wheel or pinch to zoom; it follows the robot until you move it yourself
   const ctl = G3.ctl = new T.MapControls(cam, map); ctl.enableRotate = false; ctl.screenSpacePanning = false; ctl.enableDamping = true; ctl.dampingFactor = .12;
   ctl.minDistance = 7; ctl.maxDistance = 700; ctl.zoomSpeed = 1.1;
@@ -342,7 +385,7 @@ function initWorld(){
 }
 // 2D = a black-and-white paper map like Dokle (no 3D trees, houses or life); 3D = the full living world
 function applyView(){ if(!G3.ok) return; const flat = VIEW==="2d";
-  G3.props.visible = G3.life.visible = G3.water.visible = G3.road.visible = G3.trail.visible = !flat; G3.road2d.visible = G3.trail2d.visible = flat; G3.ground.material = flat ? G3.mat2d : G3.mat3d;
+  G3.props.visible = G3.life.visible = G3.water.visible = G3.road.visible = G3.trail.visible = !flat; G3.road2d.visible = G3.trail2d.visible = flat; G3.ground.material = flat ? G3.mat2d : G3.mat3d; G3.city3d.visible = !flat; $("labels").classList.toggle("flat", flat);
   G3.scene.background = G3.scene.fog.color = flat ? G3.paper : G3.sky; }
 function label(html, cls){ const el = document.createElement("div"); el.className = cls; el.innerHTML = html; $("labels").appendChild(el); return el; }
 function ribbon(T, width, y, vScale){
@@ -521,8 +564,10 @@ function buildLife(T, s){
 const robotPos = () => { const [x,y] = at(kmNow); return W3(x, y, 0); };
 function camBtn(){ $("cambtn").textContent = G3.follow ? "🗺️" : "🤖"; $("cambtn").setAttribute("aria-label", G3.follow ? "See the whole map" : "Back to the robot"); }
 function goHome(){ G3.follow = true; G3.goal = {home:true}; camBtn(); }
-function goOverview(){ G3.follow = false; const f = Math.tan(G3.cam.fov*Math.PI/360), h = Math.max(WH*K/(2*f), WW*K/(2*f*G3.cam.aspect))*1.03; // fit the whole map on screen
-  G3.goal = {pos: VIEW==="2d" ? new THREE.Vector3(0, h, .01) : new THREE.Vector3(0, h*.8, h*.5), tgt:new THREE.Vector3(0, 0, 0)}; camBtn(); }
+function goOverview(){ G3.follow = false; // fit the whole route on screen (like Dokle's "whole route"), a little above the question panel
+  const xs = ROUTE.map(p => p[0]), ys = ROUTE.map(p => p[1]), x0 = Math.min(...xs)-110, x1 = Math.max(...xs)+280, y0 = Math.min(...ys)-110, y1 = Math.max(...ys)+110;
+  const f = Math.tan(G3.cam.fov*Math.PI/360), h = Math.max((y1-y0)*K/(2*f), (x1-x0)*K/(2*f*G3.cam.aspect))*1.3, cx = ((x0+x1)/2-WW/2)*K, cz = ((y0+y1)/2-WH/2)*K + h*f*.12;
+  G3.goal = {pos: VIEW==="2d" ? new THREE.Vector3(cx, h, cz+.01) : new THREE.Vector3(cx, h*.8, cz+h*.5), tgt:new THREE.Vector3(cx, 0, cz)}; camBtn(); }
 function scr(v){ const p = v.clone().project(G3.cam); return [(p.x+1)/2*W, (1-p.y)/2*H, p.z]; }
 function render3D(dt, t){
   const cam = G3.cam, ctl = G3.ctl, rp = robotPos();
@@ -540,8 +585,9 @@ function render3D(dt, t){
   G3.beacon.position.set(rp.x, 30, rp.z); G3.beacon.material.opacity = clamp((dist-30)/80, 0, .28);
   G3.trail.geometry.setDrawRange(0, Math.floor(kmNow)*6); G3.trail2d.geometry.setDrawRange(0, Math.floor(kmNow)*6);
   CITIES.forEach((c,i) => { const got = c.km <= kmNow+.5; if(G3.cityMat[i].userData.got !== got){ G3.cityMat[i].userData.got = got; G3.cityMat[i].color.set(got ? TH.accent : "#ffffff"); } });
-  G3.labels.forEach(L => { const [x,y,z] = scr(L.p), hide = z>1 || x<-120 || x>W+120 || y<-40 || y>H+40 || (L.vil && dist>95);
-    L.el.style.display = hide ? "none" : ""; if(!hide) L.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+  const flat = VIEW==="2d"; G3.me.p.copy(rp); if(flat){ const ic = (TIERS.find(t => t[0]===B.mode) || [0,"🤖"])[1]; if(G3.me.ic !== ic) G3.me.el.firstChild.textContent = G3.me.ic = ic; }
+  G3.labels.forEach(L => { const [x,y,z] = scr(L.p), hide = z>1 || x<-120 || x>W+120 || y<-40 || y>H+40 || (L.vil && dist>95 && !flat) || (L===G3.me && !flat);
+    L.el.style.display = hide ? "none" : ""; if(!hide) L.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) ${flat ? (L===G3.me || L.vil ? "translate(-50%,-50%)" : "translate(-9px,-50%)") : "translate(-50%,-100%)"}`;
     if(L.city) L.el.classList.toggle("got", L.city.km <= kmNow+.5); });
   G3.R.render(G3.scene, cam);
   const next = CITIES.find(c=>c.km>kmNow+.5) || CITIES[CITIES.length-1];
