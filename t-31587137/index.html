@@ -1084,9 +1084,16 @@ function levelsCard(){
 function passCard(L){
   $("card").innerHTML = `<div class="end"><p class="meta" style="justify-content:center">Road Trip Pass</p><div class="big" style="font-size:44px">⭐ PASS</div>
     <p style="margin:6px 0">All 12 levels${L ? ` (Level ${L.n} included)` : ""}, new levels every month, no ads. One payment, yours forever.</p>
-    <div class="btns"><button class="go" id="pay">GET IT · €2.99</button><button id="back">BACK</button></div><p id="paymsg" class="hint" style="margin-top:8px"></p></div>`;
+    <div class="btns"><button class="go" id="pay">GET IT · €2.99</button><button id="back">BACK</button></div><p id="paymsg" class="hint" style="margin-top:8px"></p>
+    <form id="codef" class="postf" style="margin-top:10px"><input id="code" maxlength="32" placeholder="Have a code? Enter it" aria-label="Road Trip Pass code" autocomplete="off"><button class="go">UNLOCK</button></form></div>`;
   $("back").onclick = levelsCard;
   $("pay").onclick = () => PASS_URL ? (location.href = PASS_URL) : ($("paymsg").textContent = "Payments open soon. Follow Gaming in Numbers to hear first!");
+  $("codef").onsubmit = e => { e.preventDefault(); const code = $("code").value.trim(), btn = $("codef").querySelector("button"); if(code.length < 8) return $("code").focus();
+    btn.disabled = true; $("paymsg").textContent = "Checking…";
+    fetch(`${SB.url}/rest/v1/rpc/redeem_pass`, {method:"POST", headers:{apikey:SB.key, Authorization:`Bearer ${SB.key}`, "Content-Type":"application/json"}, body:JSON.stringify({p_code:code})})
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(ok => { if(ok === true){ localStorage.setItem("road_pass", "1"); SFX.fanfare(); levelsCard(); } else { btn.disabled = false; $("paymsg").textContent = "That code doesn't work. Check it and try again."; } })
+      .catch(() => { btn.disabled = false; $("paymsg").textContent = "Couldn't check the code. Try again in a moment."; }); };
 }
 function levelEnd(){
   const got = starsFor(LVL, st.km), all = JSON.parse(localStorage.getItem("road_levels") || "{}");
