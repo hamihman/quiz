@@ -165,6 +165,7 @@ input:disabled{opacity:.55}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -1041,7 +1042,7 @@ function next(){ st.i++; st.km >= GOAL ? finish() : ask(); }
 function finish(){
   const sq = st.log.map(l => l.km ? "🟧" : "⬛").join(""), made = st.km >= GOAL, city = [...CITIES].reverse().find(c => c.km <= st.km);
   pose(made ? "Dance" : "Wave"); if(!made) clip("crying", .6);
-  const rw = LVL ? null : streakAdd(st.km);
+  const rw = LVL ? null : streakAdd(st.km); if(rw && USER) rpc("rt_daily", {p_km:Math.round(st.km), p_day:TODAY}).then(cacheProfile).catch(()=>{});
   $("card").innerHTML = `<div class="end"><p class="meta" style="justify-content:center">${TH.title} · your road trip</p><div class="big">${Math.round(st.km)} KM</div>
     <p style="margin:2px 0">${made ? `You made it to ${esc(TH.goal)}! 🏆` : `You got as far as ${esc(city.name)}.`}</p><div class="grid">${sq}</div>
     ${rw ? `<p class="streak">🔥 ${rw.s.n}-day streak${rw.coins ? ` · <b>+${rw.coins} 🪙</b>` : ""}${rw.s.n < 2 ? " · come back tomorrow to grow it" : ""}</p>` : ""}
@@ -1133,12 +1134,47 @@ function shopCard(msg){
     <div class="btns"><button class="go" id="shoppass">⭐ ROAD TRIP PASS</button><a href="${location.pathname + location.search}">← BACK</a></div>`;
   $("card").querySelectorAll(".skin").forEach(b => b.onclick = () => { const k = SKINS.find(x => x.id===b.dataset.id), slot = k.ride ? "ride" : "hat", w = worn(), own = owned();
     if(k.pass && !hasPass()) return passCard();
+    const equip = () => { w[slot] = w[slot]===k.id ? null : k.id; localStorage.setItem("road_wear", JSON.stringify(w)); wear(); saveCloud(); shopCard(); };
     if(k.price && !own.includes(k.id)){
       if(coinsNow() < k.price) return shopCard(`You need ${k.price - coinsNow()} more 🪙 for ${esc(k.name)}.`);
+      if(USER) return rpc("rt_buy", {p_skin:k.id}).then(p => { cacheProfile(p); if(!p.owned.includes(k.id)) return shopCard("Couldn't buy that. Try again."); SFX.coins(); equip(); })
+        .catch(() => shopCard("Couldn't reach the server. Try again."));
       localStorage.setItem("road_coins", String(coinsNow() - k.price)); own.push(k.id); localStorage.setItem("road_owned", JSON.stringify(own)); SFX.coins(); }
-    w[slot] = w[slot]===k.id ? null : k.id; localStorage.setItem("road_wear", JSON.stringify(w)); wear(); shopCard(); });
+    equip(); });
   $("card").querySelectorAll(".pack").forEach(b => b.onclick = () => COIN_URLS[b.dataset.n] ? (location.href = COIN_URLS[b.dataset.n]) : ($("shopmsg").textContent = "Coin packs open soon. Until then, play daily to earn coins!"));
   $("shoppass").onclick = () => passCard();
+}
+
+// ================= ACCOUNT (Supabase Auth: Google, Discord) =================
+// Signed in, the server's profile is the truth: coins and skins change only through rt_* functions (supabase.sql); localStorage is just its cache.
+const AUTH = window.supabase ? supabase.createClient(SB.url, SB.key) : null; let USER = null;
+const rpc = (fn, args={}) => AUTH ? AUTH.rpc(fn, args).then(({data, error}) => { if(error) throw error; return data; })
+  : fetch(`${SB.url}/rest/v1/rpc/${fn}`, {method:"POST", headers:{apikey:SB.key, Authorization:`Bearer ${SB.key}`, "Content-Type":"application/json"}, body:JSON.stringify(args)}).then(r => r.ok ? r.json() : Promise.reject(r.status));
+function cacheProfile(p){
+  if(!p) return; const set = (k, v) => localStorage.setItem(k, typeof v==="string" ? v : JSON.stringify(v));
+  set("road_coins", String(p.coins)); set("road_owned", p.owned || []); set("road_levels", p.levels || {}); set("road_pass", p.pass_until && new Date(p.pass_until) > new Date() ? "1" : "0");
+  if(p.wear && Object.keys(p.wear).length) set("road_wear", p.wear);
+  if(p.last_day) set("road_streak", {last:Math.round(new Date(p.last_day+"T12:00:00")/864e5), n:p.streak, best:p.best});
+}
+const saveCloud = () => { if(USER) rpc("rt_save", {p_wear:worn(), p_levels:store("road_levels", {})}).catch(()=>{}); };
+const signedIn = !AUTH ? Promise.resolve(null) : AUTH.auth.getSession().then(({data}) => {
+  if(!(USER = data.session && data.session.user)) return null;
+  return rpc("rt_profile").then(p => p.imported ? p : rpc("rt_import", {p_coins:coinsNow(), p_owned:owned(), p_levels:store("road_levels", {})}))
+    .then(p => { cacheProfile(p); wear(); return p; });
+}).catch(e => { console.warn("account", e); return null; });
+function accountCard(){
+  const m = USER && USER.user_metadata || {}, s = store("road_streak", {});
+  $("card").innerHTML = `<p class="meta">Road Trip · Account</p>${USER ? `<h2 class="q">👋 ${esc(m.full_name || m.name || m.user_name || "Player")}</h2>
+      <p style="margin:4px 0 10px;color:var(--mute)">Your coins, skins, stars, 🔥 streak and Pass are saved to your account and follow you to every device.</p>
+      <p>🪙 ${coinsNow()} · 🔥 ${streakNow()} (best ${s.best || 0}) · ${hasPass() ? "⭐ Pass active" : "no Pass"}</p>
+      <div class="btns"><button id="signout">SIGN OUT</button><a href="${location.pathname + location.search}">← BACK</a></div>`
+    : `<h2 class="q">Save your progress</h2>
+      <p style="margin:4px 0 10px;color:var(--mute)">Sign in to keep your coins, skins, stars and 🔥 streak on every device. Free. We only see your name.</p>
+      <div class="btns"><button class="go oauth" data-p="google">Continue with Google</button><button class="go oauth" data-p="discord">Continue with Discord</button></div>
+      <div class="btns"><a href="${location.pathname + location.search}">← BACK</a></div><p id="authmsg" class="hint" aria-live="polite"></p>`}`;
+  $("card").querySelectorAll(".oauth").forEach(b => b.onclick = () => AUTH ? AUTH.auth.signInWithOAuth({provider:b.dataset.p, options:{redirectTo:location.origin + location.pathname + location.search}})
+    .then(({error}) => error && ($("authmsg").textContent = "Sign-in isn't available right now. Try again later.")) : ($("authmsg").textContent = "Couldn't load sign-in. Check your connection."));
+  if($("signout")) $("signout").onclick = () => AUTH.auth.signOut().then(() => { ["road_coins","road_owned","road_wear","road_levels","road_streak","road_pass"].forEach(k => localStorage.removeItem(k)); location.reload(); });
 }
 
 // ================= LEVELS + PASS =================
@@ -1171,14 +1207,13 @@ function passCard(L){
   $("card").querySelectorAll("[data-plan]").forEach(b => b.onclick = () => PASS_URLS[b.dataset.plan] ? (location.href = PASS_URLS[b.dataset.plan]) : ($("paymsg").textContent = "Payments open soon. Follow Gaming in Numbers to hear first!"));
   $("codef").onsubmit = e => { e.preventDefault(); const code = $("code").value.trim(), btn = $("codef").querySelector("button"); if(code.length < 8) return $("code").focus();
     btn.disabled = true; $("paymsg").textContent = "Checking…";
-    fetch(`${SB.url}/rest/v1/rpc/redeem_pass`, {method:"POST", headers:{apikey:SB.key, Authorization:`Bearer ${SB.key}`, "Content-Type":"application/json"}, body:JSON.stringify({p_code:code})})
-      .then(r => r.ok ? r.json() : Promise.reject(r.status))
-      .then(ok => { if(ok === true){ localStorage.setItem("road_pass", "1"); SFX.fanfare(); wear(); levelsCard(); } else { btn.disabled = false; $("paymsg").textContent = "That code doesn't work. Check it and try again."; } })
+    rpc("redeem_pass", {p_code:code})
+      .then(ok => { if(ok === true){ localStorage.setItem("road_pass", "1"); SFX.fanfare(); (USER ? rpc("rt_profile").then(cacheProfile) : Promise.resolve()).catch(()=>{}).then(() => { wear(); levelsCard(); }); } else { btn.disabled = false; $("paymsg").textContent = "That code doesn't work. Check it and try again."; } })
       .catch(() => { btn.disabled = false; $("paymsg").textContent = "Couldn't check the code. Try again in a moment."; }); };
 }
 function levelEnd(){
   const got = starsFor(LVL, st.km), all = JSON.parse(localStorage.getItem("road_levels") || "{}");
-  if(got > (all[LVL.n] || 0)){ all[LVL.n] = got; localStorage.setItem("road_levels", JSON.stringify(all)); }
+  if(got > (all[LVL.n] || 0)){ all[LVL.n] = got; localStorage.setItem("road_levels", JSON.stringify(all)); saveCloud(); }
   const nx = LEVELS[LVL.n], nxLock = nx && locked(nx);
   $("board").insertAdjacentHTML("beforebegin", `<div class="lvlend"><div class="stars">${starRow(got)}</div><p>${got ? `Level ${LVL.n} cleared!` : `Target was ${LVL.target} km. So close, try again!`}</p>
     <div class="btns">${!got ? `<button class="go" id="again">TRY AGAIN</button>` : nx ? `<button class="go" id="nextl">${nxLock==="PASS" ? "⭐ UNLOCK LEVEL "+nx.n : "LEVEL "+nx.n+" →"}</button>` : ""}<button id="lvls">ALL LEVELS</button></div></div>`);
@@ -1201,14 +1236,14 @@ $("viewbtn").onclick = () => { VIEW = VIEW==="3d" ? "2d" : "3d"; localStorage.se
 viewBtn();
 const clock = new THREE.Clock();
 (function frame(){ const dt = Math.min(.05, clock.getDelta()); render3D(dt, clock.elapsedTime); drawFx(); requestAnimationFrame(frame); })();
-loadCats().then(({CATS, DAYS}) => {
+Promise.all([loadCats(), signedIn]).then(([{CATS, DAYS}]) => {
   cats = todayCats(CATS, LVL ? {} : DAYS); // levels never use today's Short questions
   if(LVL && locked(LVL)) return levelsCard();
   $("card").innerHTML = `<p class="meta">${LVL ? `Level ${LVL.n} · target ${LVL.target} km ${starRow(starsOf(LVL.n))}` : new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+" · new world every day"}${streakNow() ? ` · <span class="streak">🔥 ${streakNow()}${store("road_streak",{}).last === DAY-1 ? " · play today to keep it!" : ""}</span>` : ""}${+store("road_coins",0) ? ` · 🪙 ${store("road_coins",0)}` : ""}</p>
     <h2 class="q">${TH.title}: Spawn Point → ${esc(TH.goal)}</h2>
     <p style="margin:4px 0 8px;color:var(--mute)">8 categories, one answer each. The rarer your answer, the cooler the ride. Answer fast for a speed bonus. Wrong? Just try again. Run out of time and your robot runs out of battery. Drag and zoom the map any time. Every city you pass is a party.</p>
-    ${tiersHTML()}<div class="btns"><button class="go" id="start">START THE TRIP →</button><button id="lv">🎮 LEVELS</button><button id="shop">🛒 SHOP</button></div>`;
-  $("start").onclick = () => { ac(); loadClips(); SFX.ok(); ask(); }; $("lv").onclick = levelsCard; $("shop").onclick = () => shopCard();
+    ${tiersHTML()}<div class="btns"><button class="go" id="start">START THE TRIP →</button><button id="lv">🎮 LEVELS</button><button id="shop">🛒 SHOP</button><button id="acct">👤 ${USER ? "ACCOUNT" : "SIGN IN"}</button></div>`;
+  $("start").onclick = () => { ac(); loadClips(); SFX.ok(); ask(); }; $("lv").onclick = levelsCard; $("shop").onclick = () => shopCard(); $("acct").onclick = accountCard;
 }).catch(e => { console.error(e); $("card").innerHTML = `<p class="meta">Couldn't load today's categories. Check your connection and refresh.</p>`; });
 }
 </script>
