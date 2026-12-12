@@ -100,6 +100,7 @@ input:disabled{opacity:.55}
 .tier i{font-style:normal;font-size:16px;display:block}
 .end{text-align:center}
 .end .big{font-size:58px;background:linear-gradient(#ffe08a,var(--sun));-webkit-background-clip:text;background-clip:text;color:transparent}
+.streak{color:#ffb347;font-weight:800}.streak b{color:#facc15}
 .grid{font-size:24px;letter-spacing:2px;margin:6px 0}
 .btns{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
 .btns button,.btns a{border:1px solid var(--line);background:#0b1020;border-radius:999px;padding:10px 16px;font-weight:700;color:var(--ink);text-decoration:none;min-height:44px}
@@ -1032,9 +1033,11 @@ function next(){ st.i++; st.km >= GOAL ? finish() : ask(); }
 function finish(){
   const sq = st.log.map(l => l.km ? "🟧" : "⬛").join(""), made = st.km >= GOAL, city = [...CITIES].reverse().find(c => c.km <= st.km);
   pose(made ? "Dance" : "Wave"); if(!made) clip("crying", .6);
+  const rw = LVL ? null : streakAdd(st.km);
   $("card").innerHTML = `<div class="end"><p class="meta" style="justify-content:center">${TH.title} · your road trip</p><div class="big">${Math.round(st.km)} KM</div>
     <p style="margin:2px 0">${made ? `You made it to ${esc(TH.goal)}! 🏆` : `You got as far as ${esc(city.name)}.`}</p><div class="grid">${sq}</div>
-    <div class="btns"><button id="copy">COPY MY TRIP</button><a href="../index.html">ALL GAMES</a></div>
+    ${rw ? `<p class="streak">🔥 ${rw.s.n}-day streak${rw.coins ? ` · <b>+${rw.coins} 🪙</b>` : ""}${rw.s.n < 2 ? " · come back tomorrow to grow it" : ""}</p>` : ""}
+    <div class="btns"><button class="go" id="share">📸 SHARE</button><button id="copy">COPY MY TRIP</button><a href="../index.html">ALL GAMES</a></div>
     <div class="rare"><h2>ALL ANSWERS · RAREST FIRST</h2>${st.log.map(l => `<details><summary><span class="rq">${esc(l.c.t)}</span><span class="you">${l.name ? "✔ "+esc(l.name)+" · +"+l.km+" km" : "🔋 out of battery"}</span></summary><ol>${
       l.c.a.slice().sort((x,y)=>y[1]-x[1]).map(a => `<li class="${l.name===a[0]?"me":""}"><i>${tierOf(a[1])[1]}</i><span>${esc(a[0])}</span><b>${a[1]} km</b></li>`).join("")}</ol></details>`).join("")}</div>
     <div class="board" id="board" hidden><h2>🏁 TODAY'S TOP 10</h2>
@@ -1042,6 +1045,7 @@ function finish(){
       <ol id="top"></ol></div>
     <p style="color:var(--mute);font-size:13px;margin-top:14px">Post your km under today's Short. Tomorrow: a brand new world.</p></div>`;
   if(LVL) levelEnd(); else board();
+  $("share").onclick = () => shareImg(sq);
   $("copy").onclick = () => navigator.clipboard && navigator.clipboard.writeText(`Road Trip · ${TH.title} · ${dk(new Date())}\n${Math.round(st.km)}/${GOAL} km ${sq}\n${location.href}`).then(()=>$("copy").textContent="COPIED ✓");
 }
 function board(){
@@ -1058,6 +1062,32 @@ function board(){
         localStorage.setItem("road_name", name); localStorage.setItem("road_posted_"+TODAY, String(Math.round(st.km))); $("postf").remove(); SFX.coins(); show();
       }).catch(() => { btn.disabled = false; btn.textContent = "RETRY"; }); }; }
   show();
+}
+
+// ================= STREAK + DAILY REWARD =================
+// shortcut: streak and coins live in localStorage, move them to the player's account once login exists.
+const store = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const streakNow = () => { const s = store("road_streak", {last:0, n:0}); return s.last >= DAY-1 ? s.n : 0; };
+function streakAdd(km){ // once per day, on the daily trip: streak +1 (or back to 1) and coins for km + streak
+  const s = store("road_streak", {last:0, n:0, best:0}); if(s.last === DAY) return {s, coins:0};
+  s.n = s.last === DAY-1 ? s.n+1 : 1; s.last = DAY; s.best = Math.max(s.best||0, s.n); localStorage.setItem("road_streak", JSON.stringify(s));
+  const coins = Math.round(km/20) + Math.min(s.n, 7)*10; localStorage.setItem("road_coins", String(+store("road_coins", 0) + coins));
+  return {s, coins};
+}
+function shareImg(sq){ // 1080x1350 card: live map shot + km, squares, streak
+  const cv = document.createElement("canvas"), x = cv.getContext("2d"), Wd = 1080, Ht = 1350; cv.width = Wd; cv.height = Ht;
+  G3.R.render(G3.scene, G3.cam); const m = G3.R.domElement, sc = Math.max(Wd/m.width, 780/m.height); // drawn right after render, so the buffer is still there
+  x.drawImage(m, (Wd-m.width*sc)/2, (780-m.height*sc)/2, m.width*sc, m.height*sc);
+  const g = x.createLinearGradient(0, 700, 0, Ht); g.addColorStop(0, "rgba(11,16,32,0)"); g.addColorStop(.12, "#0b1020"); x.fillStyle = g; x.fillRect(0, 700, Wd, Ht-700);
+  x.textAlign = "center"; x.fillStyle = "#9aa6c4"; x.font = "800 34px system-ui,sans-serif"; x.fillText(`ROAD TRIP · ${TH.title}`, Wd/2, 860);
+  x.fillStyle = "#ffcf5c"; x.font = "150px Anton,Impact,sans-serif"; x.fillText(`${Math.round(st.km)} KM`, Wd/2, 1020);
+  const n = sq.length, w = 84, gap = 14, x0 = (Wd - n*w - (n-1)*gap)/2;
+  st.log.forEach((l,i) => { x.fillStyle = l.km ? "#ff8a3d" : "#2a3350"; x.beginPath(); x.roundRect(x0+i*(w+gap), 1060, w, w, 14); x.fill(); });
+  const k = streakNow(); x.fillStyle = "#fff"; x.font = "800 44px system-ui,sans-serif"; x.fillText(k ? `🔥 ${k}-day streak` : "", Wd/2, 1230);
+  x.fillStyle = "#9aa6c4"; x.font = "700 30px system-ui,sans-serif"; x.fillText("Gaming in Numbers · how far can you get?", Wd/2, 1300);
+  cv.toBlob(b => { const f = new File([b], "road-trip.png", {type:"image/png"}), text = `Road Trip · ${Math.round(st.km)}/${GOAL} km ${sq}`, url = location.origin + location.pathname;
+    if(navigator.canShare && navigator.canShare({files:[f]})) navigator.share({files:[f], text, url}).catch(()=>{});
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } }, "image/png");
 }
 
 // ================= LEVELS + PASS =================
@@ -1123,7 +1153,7 @@ const clock = new THREE.Clock();
 loadCats().then(({CATS, DAYS}) => {
   cats = todayCats(CATS, LVL ? {} : DAYS); // levels never use today's Short questions
   if(LVL && locked(LVL)) return levelsCard();
-  $("card").innerHTML = `<p class="meta">${LVL ? `Level ${LVL.n} · target ${LVL.target} km ${starRow(starsOf(LVL.n))}` : new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+" · new world every day"}</p>
+  $("card").innerHTML = `<p class="meta">${LVL ? `Level ${LVL.n} · target ${LVL.target} km ${starRow(starsOf(LVL.n))}` : new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+" · new world every day"}${streakNow() ? ` · <span class="streak">🔥 ${streakNow()}${store("road_streak",{}).last === DAY-1 ? " · play today to keep it!" : ""}</span>` : ""}${+store("road_coins",0) ? ` · 🪙 ${store("road_coins",0)}` : ""}</p>
     <h2 class="q">${TH.title}: Spawn Point → ${esc(TH.goal)}</h2>
     <p style="margin:4px 0 8px;color:var(--mute)">8 categories, one answer each. The rarer your answer, the cooler the ride. Answer fast for a speed bonus. Wrong? Just try again. Run out of time and your robot runs out of battery. Drag and zoom the map any time. Every city you pass is a party.</p>
     ${tiersHTML()}<div class="btns"><button class="go" id="start">START THE TRIP →</button><button id="lv">🎮 LEVELS</button></div>`;
