@@ -1141,7 +1141,7 @@ function shopCard(msg){
         .catch(() => shopCard("Couldn't reach the server. Try again."));
       localStorage.setItem("road_coins", String(coinsNow() - k.price)); own.push(k.id); localStorage.setItem("road_owned", JSON.stringify(own)); SFX.coins(); }
     equip(); });
-  $("card").querySelectorAll(".pack").forEach(b => b.onclick = () => COIN_URLS[b.dataset.n] ? (location.href = COIN_URLS[b.dataset.n]) : ($("shopmsg").textContent = "Coin packs open soon. Until then, play daily to earn coins!"));
+  $("card").querySelectorAll(".pack").forEach(b => b.onclick = () => COIN_URLS[b.dataset.n] ? checkout(COIN_URLS[b.dataset.n]) : ($("shopmsg").textContent = "Coin packs open soon. Until then, play daily to earn coins!"));
   $("shoppass").onclick = () => passCard();
 }
 
@@ -1162,7 +1162,8 @@ const signedIn = !AUTH ? Promise.resolve(null) : AUTH.auth.getSession().then(({d
   return rpc("rt_profile").then(p => p.imported ? p : rpc("rt_import", {p_coins:coinsNow(), p_owned:owned(), p_levels:store("road_levels", {})}))
     .then(p => { cacheProfile(p); wear(); return p; });
 }).catch(e => { console.warn("account", e); return null; });
-function accountCard(){
+const checkout = url => USER ? (location.href = `${url}${url.includes("?") ? "&" : "?"}checkout[custom][user_id]=${USER.id}`) : accountCard("Sign in first, so what you buy is saved to your account.");
+function accountCard(msg){
   const m = USER && USER.user_metadata || {}, s = store("road_streak", {});
   $("card").innerHTML = `<p class="meta">Road Trip · Account</p>${USER ? `<h2 class="q">👋 ${esc(m.full_name || m.name || m.user_name || "Player")}</h2>
       <p style="margin:4px 0 10px;color:var(--mute)">Your coins, skins, stars, 🔥 streak and Pass are saved to your account and follow you to every device.</p>
@@ -1171,7 +1172,7 @@ function accountCard(){
     : `<h2 class="q">Save your progress</h2>
       <p style="margin:4px 0 10px;color:var(--mute)">Sign in to keep your coins, skins, stars and 🔥 streak on every device. Free. We only see your name.</p>
       <div class="btns"><button class="go oauth" data-p="google">Continue with Google</button><button class="go oauth" data-p="discord">Continue with Discord</button></div>
-      <div class="btns"><a href="${location.pathname + location.search}">← BACK</a></div><p id="authmsg" class="hint" aria-live="polite"></p>`}`;
+      <div class="btns"><a href="${location.pathname + location.search}">← BACK</a></div><p id="authmsg" class="hint" aria-live="polite">${msg || ""}</p>`}`;
   $("card").querySelectorAll(".oauth").forEach(b => b.onclick = () => AUTH ? AUTH.auth.signInWithOAuth({provider:b.dataset.p, options:{redirectTo:location.origin + location.pathname + location.search}})
     .then(({error}) => error && ($("authmsg").textContent = "Sign-in isn't available right now. Try again later.")) : ($("authmsg").textContent = "Couldn't load sign-in. Check your connection."));
   if($("signout")) $("signout").onclick = () => AUTH.auth.signOut().then(() => { ["road_coins","road_owned","road_wear","road_levels","road_streak","road_pass"].forEach(k => localStorage.removeItem(k)); location.reload(); });
@@ -1204,7 +1205,7 @@ function passCard(L){
     <div class="btns"><button class="go" data-plan="month">€2.99 / MONTH</button><button class="go" data-plan="year">€29.99 / YEAR · 2 MONTHS FREE</button><button id="back">BACK</button></div><p id="paymsg" class="hint" style="margin-top:8px"></p>
     <form id="codef" class="postf" style="margin-top:10px"><input id="code" maxlength="32" placeholder="Have a code? Enter it" aria-label="Road Trip Pass code" autocomplete="off"><button class="go">UNLOCK</button></form></div>`;
   $("back").onclick = levelsCard;
-  $("card").querySelectorAll("[data-plan]").forEach(b => b.onclick = () => PASS_URLS[b.dataset.plan] ? (location.href = PASS_URLS[b.dataset.plan]) : ($("paymsg").textContent = "Payments open soon. Follow Gaming in Numbers to hear first!"));
+  $("card").querySelectorAll("[data-plan]").forEach(b => b.onclick = () => PASS_URLS[b.dataset.plan] ? checkout(PASS_URLS[b.dataset.plan]) : ($("paymsg").textContent = "Payments open soon. Follow Gaming in Numbers to hear first!"));
   $("codef").onsubmit = e => { e.preventDefault(); const code = $("code").value.trim(), btn = $("codef").querySelector("button"); if(code.length < 8) return $("code").focus();
     btn.disabled = true; $("paymsg").textContent = "Checking…";
     rpc("redeem_pass", {p_code:code})
