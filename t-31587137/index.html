@@ -108,6 +108,11 @@ input:disabled{opacity:.55}
 .lvl{display:grid;gap:2px;justify-items:center;padding:10px 6px;border-radius:14px;border:1px solid var(--line);background:#0b1020;color:var(--ink);min-height:44px}
 .lvl b{font:400 26px Anton,sans-serif}.lvl small{font-size:10px;font-weight:800;color:var(--mute);letter-spacing:.04em}.lvl span{color:#facc15;font-weight:900;font-size:13px}.lvl i{font-style:normal;font-size:11px;color:var(--mute)}
 .lvl.off{opacity:.55}
+.shoph{margin:12px 0 6px;font-size:13px;letter-spacing:.06em;color:var(--mute);text-transform:uppercase}
+.skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.skin{display:grid;justify-items:center;gap:1px;padding:6px 4px 8px;border-radius:14px;border:1px solid var(--line);background:#0b1020;color:var(--ink);min-height:44px}
+.skin img{width:72px;height:72px}.skin b{font-size:12px}.skin span{font-size:11px;font-weight:900;color:#facc15}
+.skin.on{border-color:#facc15;box-shadow:0 0 0 2px #facc15 inset}.skin.off{opacity:.6}
 .lvlend{margin:12px auto 0;padding:12px;border-radius:14px;background:#0b1020;border:1px solid var(--line)}
 .lvlend .stars{font-size:38px;color:#facc15;letter-spacing:.1em}
 .btns .go{border:0;background:linear-gradient(90deg,var(--sun),var(--pink));padding:12px 26px}
@@ -337,6 +342,7 @@ function heightAt(x, y){
 const map = $("map"), fxc = $("fx"), fx = fxc.getContext("2d");
 let W=0, H=0, DPR=1, kmNow = 0, reached = 0, vReached = 0, moving = false, lastKmShown = -1;
 const G3 = {ok:false}, B = {ok:false, veh:{}, mode:null, heading:Math.PI, acts:{}, cur:null, cut:false}, C = {on:false};
+if(new URLSearchParams(location.search).has("debug")) Object.assign(window, {G3, B}); // dev: inspect the scene from the console
 let VIEW = localStorage.getItem("road_view")==="2d" ? "2d" : "3d";
 const camOff = () => VIEW==="2d" ? [0, 150, .01] : [0, 24, 20]; // follow camera: straight down like a paper map, or tilted 3D
 function resize(){ DPR = Math.min(2, devicePixelRatio||1); const b = $("stage").getBoundingClientRect(); W=b.width; H=b.height;
@@ -627,7 +633,9 @@ function initBot(T, scene){
     const p = fit(g.scene, 1.5, "y"); shadows(p); B.robot = p; rig.add(p); B.mx = new T.AnimationMixer(g.scene);
     g.animations.forEach(a => B.acts[a.name.replace("Robot_","")] = B.mx.clipAction(a));
     if(B.acts.Death){ B.acts.Death.setLoop(T.LoopOnce); B.acts.Death.clampWhenFinished = true; }
-    B.ok = true; pose("Wave");
+    g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if(o.isBone && o.name==="Head") B.headBone = o; if(o.isMesh && o.material.name==="Main") (B.body = B.body || []).push(o.material); });
+    B.headMesh = g.scene.getObjectByName("Head_1"); B.bodyColor = B.body && B.body[0].color.clone();
+    B.ld = ld; B.fit = fit; B.shadows = shadows; B.ok = true; pose("Wave"); wear();
   });
   // vehicles: size relative to the robot, seat height as a share of the vehicle's height
   const VEH = {skate:["skate",1.3,1], cart:["cart",1.6,.42], kart:["kart",1.8,.3], truck:["truck",2.6,1], dragon:["dragon",3.4,.5], ufo:["ufo",3,.85]};
@@ -640,9 +648,9 @@ function initBot(T, scene){
 }
 function botTick(dt, t){
   if(!B.ok) return;
-  const v = B.mode && B.mode!=="walk" ? B.veh[B.mode] : null;
-  Object.values(B.veh).forEach(o => o.visible = o===v);
-  const fly = B.mode==="ufo" ? 4.5+Math.sin(t*2)*.5 : B.mode==="dragon" ? 3+Math.sin(t*3)*.4 : 0;
+  const v = B.ride && /^(cart|kart|truck)$/.test(B.mode) ? B.ride : B.mode && B.mode!=="walk" ? B.veh[B.mode] : null;
+  Object.values(B.veh).forEach(o => o.visible = o===v); if(B.ride) B.ride.visible = B.ride===v;
+  const fly = B.mode==="ufo" ? 4.5+Math.sin(t*2)*.5 : B.mode==="dragon" ? 3+Math.sin(t*3)*.4 : v && v.userData.fly ? v.userData.fly+Math.sin(t*3)*.15 : 0;
   B.robot.position.y = (v ? v.userData.seat : 0) + fly; if(v){ v.position.y = fly; v.userData.wheels.forEach(w=>w.rotation.x += dt*18); v.userData.mx && v.userData.mx.update(dt); }
   B.mx.update(dt * (B.mode==="walk" ? 1.6 : 1));
 }
@@ -1090,9 +1098,52 @@ function shareImg(sq){ // 1080x1350 card: live map shot + km, squares, streak
     else { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } }, "image/png");
 }
 
+// ================= SKINS + SHOP =================
+// hats are Blender models (blender/skins.py) on the robot's Head bone, plus a body colour; rides replace the cart, go-kart and truck.
+const SKINS = [
+  ["knight","Knight","Gaming","#8d99ae",400], ["ninja","Ninja","Gaming","#3a3d4a",400], ["astronaut","Astronaut","Gaming","#f1f3f5",0,1], ["alien","Alien","Gaming","#6bd16b",600],
+  ["cat","Cat","Animals","#f39c3d",300], ["dino","Dino","Animals","#46b35a",500], ["frog","Frog","Animals","#5bbf4a",300], ["bunny","Bunny","Animals","#f7c6d9",300],
+  ["burger","Burger","Food","#e0a458",350], ["pizza","Pizza","Food","#ffb347",350], ["donut","Donut","Food","#ff7eb6",450], ["fries","Fries","Food","#d93636",350],
+  ["car","Road Racer","Rides",[2.2,.45],800], ["bike","Moto","Rides",[1.9,.55],700], ["hoverboard","Hoverboard","Rides",[2,.9,.5],1000], ["rocket","Rocket","Rides",[2.8,.7,1.2],0,1],
+].map(([id,name,set,look,price,pass]) => ({id, name, set, look, price, pass:!!pass, ride:set==="Rides"}));
+// shortcut: coins, owned skins and the Pass live in localStorage, so a player can edit them; move them to the account (Supabase) when login lands.
+const owned = () => store("road_owned", []), worn = () => store("road_wear", {}), coinsNow = () => +store("road_coins", 0);
+const canWear = k => !k.pass || hasPass();
+function wear(){ // put the worn hat, colour and ride on the robot
+  if(!B.ok) return; const T = THREE, w = worn(), hat = SKINS.find(k => k.id===w.hat && canWear(k)), ride = SKINS.find(k => k.id===w.ride && canWear(k));
+  if(B.hat){ B.hat.parent.remove(B.hat); B.hat = null; } if(B.body) B.body.forEach(m => m.color.copy(hat ? new T.Color(hat.look).convertSRGBToLinear() : B.bodyColor));
+  if(hat) B.ld.load(`models/skins/${hat.id}.glb`, g => { if(worn().hat !== hat.id || B.hat) return;
+    const h = g.scene, bone = B.headBone; B.shadows(h); bone.add(B.hat = h); B.rig.updateMatrixWorld(true); // measure in world space: hats are 1 unit = one head width
+    const hb = new T.Box3().setFromObject(B.headMesh), sz = hb.getSize(new T.Vector3()), unit = h.localToWorld(new T.Vector3(1,0,0)).distanceTo(h.localToWorld(new T.Vector3()));
+    h.scale.setScalar((sz.x+sz.z)/2/unit); h.position.copy(bone.worldToLocal(new T.Vector3((hb.min.x+hb.max.x)/2, hb.max.y, (hb.min.z+hb.max.z)/2))); });
+  if(B.ride && B.ride.userData.id !== (ride && ride.id)){ B.rig.remove(B.ride); B.ride = null; }
+  if(ride && !B.ride) B.ld.load(`models/skins/${ride.id}.glb`, g => { if(worn().ride !== ride.id || B.ride) return;
+    const [size, seat, fly] = ride.look, p = B.fit(g.scene, size, "xz"); B.shadows(p); p.userData.id = ride.id; p.userData.seat = seat*p.userData.h; p.userData.fly = fly || 0;
+    p.userData.wheels = []; g.scene.traverse(o => { if(/^wheel/i.test(o.name)) p.userData.wheels.push(o); }); B.rig.add(B.ride = p); });
+}
+function shopCard(msg){
+  const own = owned(), w = worn(), c = coinsNow(), tile = k => { const has = k.price===0 && !k.pass || own.includes(k.id), on = w[k.ride ? "ride" : "hat"] === k.id,
+      st = k.pass && !hasPass() ? "⭐ PASS" : on ? "✓ ON" : has || k.pass ? "WEAR" : `${k.price} 🪙`;
+    return `<button class="skin${on ? " on" : ""}${!has && !k.pass && k.price > c ? " off" : ""}" data-id="${k.id}" aria-label="${esc(k.name)}, ${st}"><img src="models/skins/${k.id}.png" alt="" loading="lazy"><b>${esc(k.name)}</b><span>${st}</span></button>`; };
+  $("card").innerHTML = `<p class="meta">Road Trip · Shop</p><h2 class="q">🪙 ${c} coins</h2>
+    <p style="margin:2px 0 8px;color:var(--mute)">Play the daily trip to earn coins (more with a longer 🔥 streak). Tap to buy, tap again to wear.</p>
+    ${["Gaming","Animals","Food","Rides"].map(set => `<h3 class="shoph">${set==="Rides" ? "Rides (replace the cart, kart and truck)" : set}</h3><div class="skins">${SKINS.filter(k => k.set===set).map(tile).join("")}</div>`).join("")}
+    <h3 class="shoph">Get coins</h3><div class="btns">${[["500","€0.99"],["1500","€2.49"],["4000","€4.99"]].map(([n,e]) => `<button class="pack" data-n="${n}">🪙 ${n} · ${e}</button>`).join("")}</div>
+    <p id="shopmsg" class="hint" style="margin-top:8px" aria-live="polite">${msg || ""}</p>
+    <div class="btns"><button class="go" id="shoppass">⭐ ROAD TRIP PASS</button><a href="${location.pathname + location.search}">← BACK</a></div>`;
+  $("card").querySelectorAll(".skin").forEach(b => b.onclick = () => { const k = SKINS.find(x => x.id===b.dataset.id), slot = k.ride ? "ride" : "hat", w = worn(), own = owned();
+    if(k.pass && !hasPass()) return passCard();
+    if(k.price && !own.includes(k.id)){
+      if(coinsNow() < k.price) return shopCard(`You need ${k.price - coinsNow()} more 🪙 for ${esc(k.name)}.`);
+      localStorage.setItem("road_coins", String(coinsNow() - k.price)); own.push(k.id); localStorage.setItem("road_owned", JSON.stringify(own)); SFX.coins(); }
+    w[slot] = w[slot]===k.id ? null : k.id; localStorage.setItem("road_wear", JSON.stringify(w)); wear(); shopCard(); });
+  $("card").querySelectorAll(".pack").forEach(b => b.onclick = () => COIN_URLS[b.dataset.n] ? (location.href = COIN_URLS[b.dataset.n]) : ($("shopmsg").textContent = "Coin packs open soon. Until then, play daily to earn coins!"));
+  $("shoppass").onclick = () => passCard();
+}
+
 // ================= LEVELS + PASS =================
 // shortcut: the pass and level progress live in localStorage, so a player can unlock them by hand; verify purchases server-side (payment webhook → Supabase) before charging real money.
-const PASS_URL = ""; // paste your Stripe / Lemon Squeezy payment link here
+const PASS_URLS = {month:"", year:""}, COIN_URLS = {500:"", 1500:"", 4000:""}; // paste the Lemon Squeezy checkout links here
 if(new URLSearchParams(location.search).get("pass") === "test") localStorage.setItem("road_pass", "1"); // testers only
 const hasPass = () => localStorage.getItem("road_pass") === "1";
 const starsOf = n => +(JSON.parse(localStorage.getItem("road_levels") || "{}")[n] || 0);
@@ -1113,16 +1164,16 @@ function levelsCard(){
 }
 function passCard(L){
   $("card").innerHTML = `<div class="end"><p class="meta" style="justify-content:center">Road Trip Pass</p><div class="big" style="font-size:44px">⭐ PASS</div>
-    <p style="margin:6px 0">All 12 levels${L ? ` (Level ${L.n} included)` : ""}, new levels every month, no ads. One payment, yours forever.</p>
-    <div class="btns"><button class="go" id="pay">GET IT · €2.99</button><button id="back">BACK</button></div><p id="paymsg" class="hint" style="margin-top:8px"></p>
+    <p style="margin:6px 0">All 12 levels${L ? ` (Level ${L.n} included)` : ""}, unlimited trips a day, Pass-only skins (Astronaut, Rocket), new levels every month.</p>
+    <div class="btns"><button class="go" data-plan="month">€2.99 / MONTH</button><button class="go" data-plan="year">€29.99 / YEAR · 2 MONTHS FREE</button><button id="back">BACK</button></div><p id="paymsg" class="hint" style="margin-top:8px"></p>
     <form id="codef" class="postf" style="margin-top:10px"><input id="code" maxlength="32" placeholder="Have a code? Enter it" aria-label="Road Trip Pass code" autocomplete="off"><button class="go">UNLOCK</button></form></div>`;
   $("back").onclick = levelsCard;
-  $("pay").onclick = () => PASS_URL ? (location.href = PASS_URL) : ($("paymsg").textContent = "Payments open soon. Follow Gaming in Numbers to hear first!");
+  $("card").querySelectorAll("[data-plan]").forEach(b => b.onclick = () => PASS_URLS[b.dataset.plan] ? (location.href = PASS_URLS[b.dataset.plan]) : ($("paymsg").textContent = "Payments open soon. Follow Gaming in Numbers to hear first!"));
   $("codef").onsubmit = e => { e.preventDefault(); const code = $("code").value.trim(), btn = $("codef").querySelector("button"); if(code.length < 8) return $("code").focus();
     btn.disabled = true; $("paymsg").textContent = "Checking…";
     fetch(`${SB.url}/rest/v1/rpc/redeem_pass`, {method:"POST", headers:{apikey:SB.key, Authorization:`Bearer ${SB.key}`, "Content-Type":"application/json"}, body:JSON.stringify({p_code:code})})
       .then(r => r.ok ? r.json() : Promise.reject(r.status))
-      .then(ok => { if(ok === true){ localStorage.setItem("road_pass", "1"); SFX.fanfare(); levelsCard(); } else { btn.disabled = false; $("paymsg").textContent = "That code doesn't work. Check it and try again."; } })
+      .then(ok => { if(ok === true){ localStorage.setItem("road_pass", "1"); SFX.fanfare(); wear(); levelsCard(); } else { btn.disabled = false; $("paymsg").textContent = "That code doesn't work. Check it and try again."; } })
       .catch(() => { btn.disabled = false; $("paymsg").textContent = "Couldn't check the code. Try again in a moment."; }); };
 }
 function levelEnd(){
@@ -1156,8 +1207,8 @@ loadCats().then(({CATS, DAYS}) => {
   $("card").innerHTML = `<p class="meta">${LVL ? `Level ${LVL.n} · target ${LVL.target} km ${starRow(starsOf(LVL.n))}` : new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+" · new world every day"}${streakNow() ? ` · <span class="streak">🔥 ${streakNow()}${store("road_streak",{}).last === DAY-1 ? " · play today to keep it!" : ""}</span>` : ""}${+store("road_coins",0) ? ` · 🪙 ${store("road_coins",0)}` : ""}</p>
     <h2 class="q">${TH.title}: Spawn Point → ${esc(TH.goal)}</h2>
     <p style="margin:4px 0 8px;color:var(--mute)">8 categories, one answer each. The rarer your answer, the cooler the ride. Answer fast for a speed bonus. Wrong? Just try again. Run out of time and your robot runs out of battery. Drag and zoom the map any time. Every city you pass is a party.</p>
-    ${tiersHTML()}<div class="btns"><button class="go" id="start">START THE TRIP →</button><button id="lv">🎮 LEVELS</button></div>`;
-  $("start").onclick = () => { ac(); loadClips(); SFX.ok(); ask(); }; $("lv").onclick = levelsCard;
+    ${tiersHTML()}<div class="btns"><button class="go" id="start">START THE TRIP →</button><button id="lv">🎮 LEVELS</button><button id="shop">🛒 SHOP</button></div>`;
+  $("start").onclick = () => { ac(); loadClips(); SFX.ok(); ask(); }; $("lv").onclick = levelsCard; $("shop").onclick = () => shopCard();
 }).catch(e => { console.error(e); $("card").innerHTML = `<p class="meta">Couldn't load today's categories. Check your connection and refresh.</p>`; });
 }
 </script>
