@@ -949,7 +949,7 @@ function todayCats(CATS, DAYS){ // World Run's categories with 6+ answers, toppe
 }
 async function loadCats(){
   // shortcut: lifts World Run's data block out of index.html so there is one copy; move it to data.js when both games settle.
-  const src = await fetch("index.html").then(r=>r.text());
+  const src = await fetch("../index.html").then(r=>r.text());
   const a = src.indexOf("\nconst S = {top10"), b = src.indexOf("\n", src.indexOf("\nconst DAYS")+1);
   return new Function(src.slice(a,b) + "\nreturn {CATS, DAYS};")();
 }
