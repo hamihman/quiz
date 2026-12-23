@@ -1244,7 +1244,7 @@ Promise.all([loadCats(), signedIn]).then(([{CATS, DAYS}]) => {
     <h2 class="q">${TH.title}: Spawn Point → ${esc(TH.goal)}</h2>
     <p style="margin:4px 0 8px;color:var(--mute)">8 categories, one answer each. The rarer your answer, the cooler the ride. Answer fast for a speed bonus. Wrong? Just try again. Run out of time and your robot runs out of battery. Drag and zoom the map any time. Every city you pass is a party.</p>
     ${tiersHTML()}<div class="btns"><button class="go" id="start">START THE TRIP →</button><button id="lv">🎮 LEVELS</button><button id="shop">🛒 SHOP</button><button id="acct">👤 ${USER ? "ACCOUNT" : "SIGN IN"}</button></div>`;
-  $("start").onclick = () => { ac(); loadClips(); SFX.ok(); ask(); }; $("lv").onclick = levelsCard; $("shop").onclick = () => shopCard(); $("acct").onclick = accountCard;
+  $("start").onclick = () => { ac(); loadClips(); SFX.ok(); ask(); }; $("lv").onclick = levelsCard; $("shop").onclick = () => shopCard(); $("acct").onclick = () => accountCard();
 }).catch(e => { console.error(e); $("card").innerHTML = `<p class="meta">Couldn't load today's categories. Check your connection and refresh.</p>`; });
 }
 </script>
